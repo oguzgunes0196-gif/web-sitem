@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2023 Seçim Sonuçları — İl, İlçe ve Mahalle Dashboard</title>
+  <title>2023 Seçim Sonuçları — İl ve İlçe Matris Dashboard</title>
 
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -44,7 +44,7 @@
     }
 
     .filters-wrap {
-      max-width: 1420px;
+      max-width: 1460px;
       margin: 16px auto 0;
       padding: 0 20px;
       display: grid;
@@ -89,18 +89,18 @@
     }
 
     main {
-      max-width: 1420px;
-      margin: 16px auto 40px;
+      max-width: 1460px;
+      margin: 16px auto 44px;
       padding: 0 20px;
     }
-    .grid {
+    .top-grid {
       display: grid;
-      grid-template-columns: 1.32fr 1fr;
+      grid-template-columns: 1.35fr 1fr;
       gap: 18px;
       align-items: start;
     }
     @media (max-width: 1024px) {
-      .grid { grid-template-columns: 1fr; }
+      .top-grid { grid-template-columns: 1fr; }
     }
 
     .panel {
@@ -137,7 +137,7 @@
     }
     #map {
       width: 100%;
-      height: 450px;
+      height: 430px;
       border-radius: 8px;
       background: #f4f5f7;
       z-index: 1;
@@ -170,7 +170,7 @@
       flex-wrap: wrap;
       justify-content: center;
       gap: 16px;
-      margin-top: 14px;
+      margin-top: 12px;
       padding-top: 10px;
       border-top: 1px solid #e2e8f0;
       font-size: 12px;
@@ -190,6 +190,65 @@
       border-radius: 2px;
       display: inline-block;
       flex-shrink: 0;
+    }
+
+    .below-map-card {
+      margin-top: 16px;
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .matrix-wrap {
+      max-height: 420px;
+      overflow: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.matrix-table th,
+    table.matrix-table td {
+      padding: 8px 9px;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.matrix-table th.sticky-col,
+    table.matrix-table td.sticky-col {
+      position: sticky;
+      left: 0;
+      text-align: left;
+      font-weight: 700;
+      z-index: 2;
+      background: #ffffff;
+    }
+    table.matrix-table th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 700;
+      z-index: 3;
+    }
+    table.matrix-table th.sticky-col {
+      z-index: 4;
+      background: #f1f5f9;
+    }
+    table.matrix-table tr.clickable-row {
+      cursor: pointer;
+    }
+    table.matrix-table tr.clickable-row:hover td:not(.winner-cell) {
+      background: #f8fafc;
+    }
+    td.winner-cell {
+      font-weight: 700;
     }
 
     .kpi-strip {
@@ -258,37 +317,6 @@
       height: 100%;
       border-radius: 999px;
     }
-
-    .table-box {
-      margin-top: 14px;
-      max-height: 220px;
-      overflow: auto;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-    }
-    th, td {
-      padding: 7px 10px;
-      border-bottom: 1px solid #f1f5f9;
-      text-align: left;
-    }
-    th {
-      position: sticky;
-      top: 0;
-      background: #f8fafc;
-      color: var(--muted);
-      font-weight: 700;
-    }
-    tr.clickable-row {
-      cursor: pointer;
-    }
-    tr.clickable-row:hover {
-      background: #f1f5f9;
-    }
     .note {
       margin-top: 10px;
       font-size: 12px;
@@ -347,26 +375,40 @@
   </section>
 
   <main>
-    <div class="grid">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Türkiye Haritası</h2>
-          <span id="mapInfo">İl sınırları yükleniyor...</span>
+    <div class="top-grid">
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Türkiye Haritası</h2>
+            <span id="mapInfo">İl sınırları yükleniyor...</span>
+          </div>
+
+          <div class="map-stage">
+            <div id="map"></div>
+            <div class="fixed-legend" id="fixedLegend">
+              <span class="legend-chip" data-party="AK PARTİ"><span class="legend-box" style="background:#f5b82e;"></span>AK PARTİ</span>
+              <span class="legend-chip" data-party="MHP"><span class="legend-box" style="background:#7f1422;"></span>MHP</span>
+              <span class="legend-chip" data-party="CHP"><span class="legend-box" style="background:#e3262e;"></span>CHP</span>
+              <span class="legend-chip" data-party="İYİ PARTİ"><span class="legend-box" style="background:#29b6e6;"></span>İYİ PARTİ</span>
+              <span class="legend-chip" data-party="DEM PARTİ"><span class="legend-box" style="background:#8b2fc9;"></span>DEM PARTİ</span>
+              <span class="legend-chip" data-party="DİĞER"><span class="legend-box" style="background:#9ea4ab;"></span>DİĞER</span>
+            </div>
+          </div>
+          <div class="note" id="metaSummary"></div>
         </div>
 
-        <div class="map-stage">
-          <div id="map"></div>
-          <div class="fixed-legend" id="fixedLegend">
-            <span class="legend-chip" data-party="AK PARTİ"><span class="legend-box" style="background:#f5b82e;"></span>AK PARTİ</span>
-            <span class="legend-chip" data-party="MHP"><span class="legend-box" style="background:#7f1422;"></span>MHP</span>
-            <span class="legend-chip" data-party="CHP"><span class="legend-box" style="background:#e3262e;"></span>CHP</span>
-            <span class="legend-chip" data-party="İYİ PARTİ"><span class="legend-box" style="background:#29b6e6;"></span>İYİ PARTİ</span>
-            <span class="legend-chip" data-party="DEM PARTİ"><span class="legend-box" style="background:#8b2fc9;"></span>DEM PARTİ</span>
-            <span class="legend-chip" data-party="DİĞER"><span class="legend-box" style="background:#9ea4ab;"></span>DİĞER</span>
+        <div class="below-map-card">
+          <div class="panel-head">
+            <h2 id="matrixTitle">Şehir Bazlı Seçim Sonuçları (%)</h2>
+            <span id="matrixSub">Satıra tıklayarak seçimi daraltabilirsiniz</span>
+          </div>
+          <div class="matrix-wrap">
+            <table class="matrix-table">
+              <thead id="matrixThead"></thead>
+              <tbody id="matrixTbody"></tbody>
+            </table>
           </div>
         </div>
-
-        <div class="note" id="metaSummary"></div>
       </div>
 
       <div class="panel">
@@ -395,21 +437,6 @@
         </div>
 
         <div id="breakdownList"></div>
-
-        <div class="table-box">
-          <table>
-            <thead>
-              <tr>
-                <th>İl (D)</th>
-                <th>İlçe (E)</th>
-                <th>Birim (F)</th>
-                <th>Statü (H)</th>
-                <th>Geçerli Oy (L)</th>
-              </tr>
-            </thead>
-            <tbody id="detailTbody"></tbody>
-          </table>
-        </div>
       </div>
     </div>
   </main>
@@ -438,6 +465,7 @@
       const dynamicPartyColors = {};
 
       let allRecords = [];
+      let allPartyNames = [];
       let map = null;
       let geoLayer = null;
       let labelsLayer = null;
@@ -506,6 +534,16 @@
         return dynamicPartyColors[canon];
       }
 
+      function isLightBg(hex) {
+        const c = (hex || "").replace("#", "");
+        if (c.length !== 6) return true;
+        const r = parseInt(c.slice(0, 2), 16);
+        const g = parseInt(c.slice(2, 4), 16);
+        const b = parseInt(c.slice(4, 6), 16);
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return lum > 0.62;
+      }
+
       function parseNum(v) {
         if (typeof v === "number") return isFinite(v) ? v : 0;
         if (!v) return 0;
@@ -524,6 +562,13 @@
           return Math.round(num).toLocaleString("tr-TR");
         }
         return num.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function fmtPct(val, denom) {
+        if (!denom || denom <= 0) return "%0";
+        const pct = (val / denom) * 100;
+        if (Math.abs(pct) < 0.005) return "%0";
+        return "%" + Number(pct.toFixed(2)).toString().replace(".", ",");
       }
 
       function decodeBufferSmart(buf) {
@@ -652,12 +697,12 @@
 
       async function loadCsvFile(url, sourceLabel) {
         if (typeof XLSX === "undefined") {
-          return { rows: [], headers: [], error: sourceLabel + ": SheetJS yüklenemedi" };
+          return { rows: [], headers: [], parties: [], error: sourceLabel + ": SheetJS yüklenemedi" };
         }
         try {
           const res = await fetch(encodeURI(url));
           if (!res.ok) {
-            return { rows: [], headers: [], error: sourceLabel + ": HTTP " + res.status };
+            return { rows: [], headers: [], parties: [], error: sourceLabel + ": HTTP " + res.status };
           }
           const buf = await res.arrayBuffer();
           const text = decodeBufferSmart(buf);
@@ -668,16 +713,17 @@
           const wb = XLSX.read(text, { type: "string", FS: semi > comma ? ";" : "," });
           const sheetName = wb.SheetNames && wb.SheetNames[0];
           if (!sheetName) {
-            return { rows: [], headers: [], error: sourceLabel + ": Sayfa bulunamadı" };
+            return { rows: [], headers: [], parties: [], error: sourceLabel + ": Sayfa bulunamadı" };
           }
 
           const matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
           if (!matrix || !matrix.length) {
-            return { rows: [], headers: [], error: sourceLabel + ": Satır yok" };
+            return { rows: [], headers: [], parties: [], error: sourceLabel + ": Satır yok" };
           }
 
           const headers = (matrix[0] || []).map((h, idx) => String(h || "Sütun " + (idx + 1)).trim());
           const partyStart = findPartyStartIdx(headers);
+          const parties = headers.slice(partyStart).filter(Boolean);
 
           let currentIl = "";
           let currentIlce = "";
@@ -718,6 +764,7 @@
             let partySum = 0;
             for (let c = partyStart; c < headers.length; c++) {
               const pName = headers[c];
+              if (!pName) continue;
               const v = parseNum(r[c]);
               partyVotes[pName] = v;
               partySum += v;
@@ -746,9 +793,9 @@
             });
           }
 
-          return { rows: rows, headers: headers, error: null };
+          return { rows: rows, headers: headers, parties: parties, error: null };
         } catch (err) {
-          return { rows: [], headers: [], error: sourceLabel + ": " + err.message };
+          return { rows: [], headers: [], parties: [], error: sourceLabel + ": " + err.message };
         }
       }
 
@@ -861,6 +908,150 @@
         });
       }
 
+      function renderMatrixTable(ds, ilF, ilceF, statuF, q) {
+        const thead = document.getElementById("matrixThead");
+        const tbody = document.getElementById("matrixTbody");
+        const mTitle = document.getElementById("matrixTitle");
+        const mSub = document.getElementById("matrixSub");
+
+        const cols = allPartyNames.length ? allPartyNames : ["AK PARTİ", "CHP", "MHP", "İYİ PARTİ", "YEŞİL SOL PARTİ"];
+        const matrixRows = [];
+        const seenProv = {};
+
+        if (ilF === "ALL") {
+          mTitle.textContent = "Tüm Şehirlerin Seçim Sonuçları (%)";
+          mSub.textContent = "Şehir satırına tıklayarak o ilin ilçe sonuçlarını görün";
+
+          for (let i = 0; i < allRecords.length; i++) {
+            const r = allRecords[i];
+            if (ds !== "all" && r.source !== ds) continue;
+            if (r.rowKind !== "province_total" || !r.il) continue;
+            if (statuF !== "ALL" && r.statu !== statuF) continue;
+            if (q && trUpper(r.il).indexOf(q) === -1) continue;
+
+            const uKey = r.source + "|" + r.il;
+            if (seenProv[uKey]) continue;
+            seenProv[uKey] = true;
+
+            matrixRows.push({
+              label: r.il,
+              il: r.il,
+              ilce: "",
+              birim: "",
+              gecerli: r.gecerli,
+              partyVotes: r.partyVotes
+            });
+          }
+          matrixRows.sort((a, b) => a.label.localeCompare(b.label, "tr"));
+        } else if (ilceF === "ALL") {
+          mTitle.textContent = ilF + " — İlçe Bazlı Seçim Sonuçları (%)";
+          mSub.textContent = "İlçe satırına tıklayarak o ilçenin detayını inceleyin";
+
+          for (let i = 0; i < allRecords.length; i++) {
+            const r = allRecords[i];
+            if (ds !== "all" && r.source !== ds) continue;
+            if (r.il !== ilF || r.rowKind !== "district_row" || !r.ilce) continue;
+            if (statuF !== "ALL" && r.statu !== statuF) continue;
+            if (q && trUpper(r.ilce + " " + r.statu).indexOf(q) === -1) continue;
+
+            matrixRows.push({
+              label: r.ilce,
+              il: r.il,
+              ilce: r.ilce,
+              birim: "",
+              gecerli: r.gecerli,
+              partyVotes: r.partyVotes
+            });
+          }
+          matrixRows.sort((a, b) => a.label.localeCompare(b.label, "tr"));
+        } else {
+          mTitle.textContent = ilF + " / " + ilceF + " — Mahalle / Köy / Birim Sonuçları (%)";
+          mSub.textContent = "Satıra tıklayarak o birimin satır sonuçlarını sağ panelde görün";
+
+          for (let i = 0; i < allRecords.length; i++) {
+            const r = allRecords[i];
+            if (ds !== "all" && r.source !== ds) continue;
+            if (r.il !== ilF || r.ilce !== ilceF || r.rowKind === "district_row") continue;
+            if (statuF !== "ALL" && r.statu !== statuF) continue;
+            if (q && trUpper(r.birim + " " + r.statu).indexOf(q) === -1) continue;
+
+            matrixRows.push({
+              label: r.birim + (r.statu ? " (" + r.statu + ")" : ""),
+              il: r.il,
+              ilce: r.ilce,
+              birim: r.birim,
+              gecerli: r.gecerli,
+              partyVotes: r.partyVotes
+            });
+          }
+        }
+
+        const firstColLabel = ilF === "ALL" ? "ŞEHİR" : (ilceF === "ALL" ? "İLÇE" : "BİRİM");
+        thead.innerHTML =
+          "<tr>" +
+            '<th class="sticky-col">' + firstColLabel + "</th>" +
+            cols.map(p => "<th>" + p + "</th>").join("") +
+          "</tr>";
+
+        if (!matrixRows.length) {
+          tbody.innerHTML = '<tr><td colspan="' + (cols.length + 1) + '">Bu filtre için tablo satırı bulunamadı.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = matrixRows.map(function (row, idx) {
+          let bestParty = "";
+          let bestVal = -1;
+          for (let c = 0; c < cols.length; c++) {
+            const v = row.partyVotes[cols[c]] || 0;
+            if (v > bestVal) {
+              bestVal = v;
+              bestParty = cols[c];
+            }
+          }
+          const denom = row.gecerli > 0 ? row.gecerli : (Object.values(row.partyVotes).reduce((a, b) => a + b, 0) || 1);
+
+          const cells = cols.map(function (pName) {
+            const val = row.partyVotes[pName] || 0;
+            const pctStr = fmtPct(val, denom);
+            if (bestVal > 0 && pName === bestParty) {
+              const bg = getColorForLabel(pName);
+              const fg = isLightBg(bg) ? "#0f172a" : "#ffffff";
+              return '<td class="winner-cell" style="background:' + bg + ";color:" + fg + ';">' + pctStr + "</td>";
+            }
+            return "<td>" + pctStr + "</td>";
+          }).join("");
+
+          return (
+            '<tr class="clickable-row" data-m-idx="' + idx + '">' +
+              '<td class="sticky-col">' + row.label + "</td>" +
+              cells +
+            "</tr>"
+          );
+        }).join("");
+
+        tbody.querySelectorAll("tr.clickable-row").forEach(function (tr) {
+          tr.addEventListener("click", function () {
+            const mRow = matrixRows[Number(tr.getAttribute("data-m-idx"))];
+            if (!mRow) return;
+
+            const ilSel = document.getElementById("ilSelect");
+            const ilceSel = document.getElementById("ilceSelect");
+            const mahSel = document.getElementById("mahalleSelect");
+
+            if (ilF === "ALL") {
+              ilSel.value = mRow.il;
+              updateIlceSelect();
+            } else if (ilceF === "ALL" && mRow.ilce && !ilceSel.disabled) {
+              ilceSel.value = mRow.ilce;
+              updateMahalleSelect();
+            } else if (mRow.birim && !mahSel.disabled) {
+              mahSel.value = mRow.birim;
+            }
+            render();
+          });
+        });
+      }
+
       function render() {
         const ds = document.getElementById("datasetSelect").value;
         const ilF = document.getElementById("ilSelect").value;
@@ -871,7 +1062,6 @@
 
         buildIlMapSummary(ds);
 
-        // Seçili düzeye göre doğrudan ilgili satır(lar)ı yatay olarak oku
         const selectedRows = [];
         const seenProv = {};
 
@@ -907,27 +1097,6 @@
           }
         }
 
-        // Alt tabloda ilgili il / ilçe / mahalle satırlarını listele (tıklayınca o satırı seç)
-        const listRows = [];
-        for (let i = 0; i < allRecords.length; i++) {
-          const r = allRecords[i];
-          if (ds !== "all" && r.source !== ds) continue;
-          if (ilF !== "ALL" && r.il !== ilF) continue;
-          if (ilceF !== "ALL" && r.ilce !== ilceF) continue;
-          if (statuF !== "ALL" && r.statu !== statuF) continue;
-          if (q) {
-            const hay = trUpper(r.il + " " + r.ilce + " " + r.birim + " " + r.statu);
-            if (hay.indexOf(q) === -1) continue;
-          }
-          if (r.rowKind === "province_total") {
-            const uKey = "list|" + r.source + "|" + r.il;
-            if (seenProv[uKey]) continue;
-            seenProv[uKey] = true;
-          }
-          listRows.push(r);
-          if (listRows.length >= 120) break;
-        }
-
         let sumSandik = 0;
         let sumKayitli = 0;
         let sumKullanilan = 0;
@@ -953,13 +1122,11 @@
         if (mahF !== "ALL") titleParts.push(mahF);
         document.getElementById("resultTitle").textContent = titleParts.join(" · ");
 
-        const levelDesc =
-          ilF === "ALL" ? "Seçim çevresi toplam satırları (yatay)" :
-          ilceF === "ALL" ? "İl seçim çevresi toplam satırı (yatay)" :
-          mahF === "ALL" ? "İlçe satırı sonuçları (yatay)" :
-          "Birim / mahalle satırı sonuçları (yatay)";
-
-        document.getElementById("resultSub").textContent = levelDesc;
+        document.getElementById("resultSub").textContent =
+          ilF === "ALL" ? "Seçim çevresi toplam satırları" :
+          ilceF === "ALL" ? "İl seçim çevresi toplam satırı" :
+          mahF === "ALL" ? "İlçe satırı sonuçları" :
+          "Birim / mahalle satırı sonuçları";
 
         document.getElementById("kpiSandik").textContent = fmtInt(sumSandik);
         document.getElementById("kpiKayitli").textContent = fmtInt(sumKayitli);
@@ -1005,41 +1172,7 @@
           map.setView([39.05, 35.2], 5.65);
         }
 
-        document.getElementById("detailTbody").innerHTML = listRows.map(function (r, idx) {
-          return (
-            '<tr class="clickable-row" data-list-idx="' + idx + '">' +
-              '<td>' + (r.il || "-") + '</td>' +
-              '<td>' + (r.ilce || "-") + '</td>' +
-              '<td>' + (r.birim || "-") + '</td>' +
-              '<td>' + (r.statu || "-") + '</td>' +
-              '<td>' + fmtInt(r.gecerli) + '</td>' +
-            '</tr>'
-          );
-        }).join("") || '<tr><td colspan="5">Satır bulunamadı.</td></tr>';
-
-        document.querySelectorAll("#detailTbody tr.clickable-row").forEach(function (tr) {
-          tr.addEventListener("click", function () {
-            const idx = Number(tr.getAttribute("data-list-idx"));
-            const clicked = listRows[idx];
-            if (!clicked) return;
-
-            const ilSel = document.getElementById("ilSelect");
-            if (clicked.il) {
-              ilSel.value = clicked.il;
-              updateIlceSelect();
-            }
-            const ilceSel = document.getElementById("ilceSelect");
-            if (clicked.ilce && !ilceSel.disabled) {
-              ilceSel.value = clicked.ilce;
-              updateMahalleSelect();
-            }
-            const mahSel = document.getElementById("mahalleSelect");
-            if (clicked.rowKind !== "district_row" && clicked.rowKind !== "province_total" && clicked.birim && !mahSel.disabled) {
-              mahSel.value = clicked.birim;
-            }
-            render();
-          });
-        });
+        renderMatrixTable(ds, ilF, ilceF, statuF, q);
       }
 
       document.querySelectorAll(".legend-chip").forEach(function (chip) {
@@ -1061,6 +1194,16 @@
         const r1 = results[0];
         const r2 = results[1];
         allRecords = r1.rows.concat(r2.rows);
+
+        const pSet = {};
+        const orderedParties = [];
+        (r1.parties || []).concat(r2.parties || []).forEach(function (p) {
+          if (p && !pSet[p]) {
+            pSet[p] = 1;
+            orderedParties.push(p);
+          }
+        });
+        allPartyNames = orderedParties;
 
         const errs = [r1.error, r2.error].filter(Boolean);
         statusEl.textContent =
