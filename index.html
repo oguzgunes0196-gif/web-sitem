@@ -1,15 +1,94 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Benim Web Sitem</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2023 Milletvekili Bölge Bazlı Seçim Sonuçları</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
-    body { font-family: sans-serif; text-align: center; padding: 50px; }
+    body {
+      font-family: sans-serif;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 20px;
+      text-align: center;
+    }
+    h2 {
+      margin-top: 36px;
+      text-align: left;
+    }
+    .tablo-kapsayici {
+      overflow-x: auto;
+      text-align: left;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 12px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+    th {
+      background-color: #f4f4f4;
+    }
   </style>
 </head>
 <body>
-  <h1>Merhaba Dünya!</h1>
-  <p>Sitem başarıyla yayında.</p>
+  <h1>2023 Milletvekili Bölge Bazlı Seçim Sonuçları</h1>
+  <p>Yüklenen Excel verileri aşağıda listelenmektedir.</p>
+
+  <h2>2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1</h2>
+  <div id="excel1" class="tablo-kapsayici">Yükleniyor...</div>
+
+  <h2>2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2</h2>
+  <div id="excel2" class="tablo-kapsayici">Yükleniyor...</div>
+
+  <script>
+    async function excelTabloBas(dosyaAdi, hedefId) {
+      const kapsayici = document.getElementById(hedefId);
+      try {
+        const yanit = await fetch(encodeURI(dosyaAdi));
+        if (!yanit.ok) throw new Error("Dosya bulunamadı");
+
+        const diziBuffer = await yanit.arrayBuffer();
+        const calismaKitabi = XLSX.read(diziBuffer, { type: "array" });
+        const ilkSayfaAdi = calismaKitabi.SheetNames[0];
+        const calismaSayfasi = calismaKitabi.Sheets[ilkSayfaAdi];
+        const satirlar = XLSX.utils.sheet_to_json(calismaSayfasi, { header: 1 });
+
+        if (!satirlar || satirlar.length === 0) {
+          kapsayici.textContent = "Excel dosyasında veri bulunamadı.";
+          return;
+        }
+
+        const [basliklar, ...govdeSatirlari] = satirlar;
+        let html = "<table><thead><tr>";
+        basliklar.forEach(baslik => {
+          html += `<th>${baslik ?? ""}</th>`;
+        });
+        html += "</tr></thead><tbody>";
+
+        govdeSatirlari.forEach(satir => {
+          if (satir.every(hucre => hucre === undefined || hucre === null || hucre === "")) return;
+          html += "<tr>";
+          basliklar.forEach((_, index) => {
+            html += `<td>${satir[index] ?? ""}</td>`;
+          });
+          html += "</tr>";
+        });
+
+        html += "</tbody></table>";
+        kapsayici.innerHTML = html;
+      } catch (hata) {
+        kapsayici.textContent = `"${dosyaAdi}" okunurken hata oluştu. Dosya adını ve uzantısını kontrol edin.`;
+      }
+    }
+
+    excelTabloBas("./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1.xlsx", "excel1");
+    excelTabloBas("./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2.xlsx", "excel2");
+  </script>
 </body>
 </html>
