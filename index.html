@@ -16,7 +16,6 @@
       --text: #0f172a;
       --muted: #475569;
       --border: #cbd5e1;
-      --accent: #1d4ed8;
     }
     * { box-sizing: border-box; }
     body {
@@ -46,7 +45,7 @@
     }
 
     .filters-wrap {
-      max-width: 1400px;
+      max-width: 1420px;
       margin: 16px auto 0;
       padding: 0 20px;
       display: grid;
@@ -92,13 +91,13 @@
     }
 
     main {
-      max-width: 1400px;
+      max-width: 1420px;
       margin: 16px auto 40px;
       padding: 0 20px;
     }
     .grid {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
+      grid-template-columns: 1.4fr 1fr;
       gap: 18px;
       align-items: start;
     }
@@ -132,37 +131,68 @@
       color: var(--muted);
     }
 
+    .map-stage {
+      background: #f4f5f7;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px;
+    }
     #map {
       width: 100%;
-      height: 450px;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
+      height: 460px;
+      border-radius: 8px;
+      background: #f4f5f7;
       z-index: 1;
     }
+    .leaflet-container {
+      background: #f4f5f7 !important;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
 
-    .legend {
+    .city-label {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      text-shadow:
+        -1px -1px 0 rgba(15, 23, 42, 0.72),
+         1px -1px 0 rgba(15, 23, 42, 0.72),
+        -1px  1px 0 rgba(15, 23, 42, 0.72),
+         1px  1px 0 rgba(15, 23, 42, 0.72),
+         0px  1px 2px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .fixed-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
       font-size: 12px;
-      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #334155;
     }
-    .legend-item {
+    .legend-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      padding: 4px 8px;
-      border-radius: 999px;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
     }
-    .swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 3px;
+    .legend-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 2px;
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .item-row {
@@ -206,7 +236,6 @@
     .bar-fill {
       height: 100%;
       border-radius: 999px;
-      background: var(--accent);
     }
 
     .table-box {
@@ -305,8 +334,19 @@
           <h2>Türkiye Haritası</h2>
           <span id="mapInfo">İl sınırları yükleniyor...</span>
         </div>
-        <div id="map"></div>
-        <div class="legend" id="mapLegend"></div>
+
+        <div class="map-stage">
+          <div id="map"></div>
+          <div class="fixed-legend" id="fixedLegend">
+            <span class="legend-chip" data-party="AK PARTİ"><span class="legend-box" style="background:#f5b82e;"></span>AK PARTİ</span>
+            <span class="legend-chip" data-party="MHP"><span class="legend-box" style="background:#7f1422;"></span>MHP</span>
+            <span class="legend-chip" data-party="CHP"><span class="legend-box" style="background:#e3262e;"></span>CHP</span>
+            <span class="legend-chip" data-party="İYİ PARTİ"><span class="legend-box" style="background:#29b6e6;"></span>İYİ PARTİ</span>
+            <span class="legend-chip" data-party="DEM PARTİ"><span class="legend-box" style="background:#8b2fc9;"></span>DEM PARTİ</span>
+            <span class="legend-chip" data-party="DİĞER"><span class="legend-box" style="background:#9ea4ab;"></span>DİĞER</span>
+          </div>
+        </div>
+
         <div class="note" id="colInfo"></div>
       </div>
 
@@ -344,31 +384,88 @@
         dosya2: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2.csv"
       };
 
-      // Türkiye 81 il GeoJSON kaynağı
       const GEOJSON_URL = "https://raw.githubusercontent.com/cihadturkiye/tr-geojson/master/geo/tr-cities-utf8.json";
 
-      const PALETTE = [
-        "#dc2626", "#2563eb", "#d97706", "#7c3aed",
-        "#059669", "#0891b2", "#db2777", "#4f46e5",
-        "#65a30d", "#ea580c", "#0d9488", "#9333ea"
-      ];
+      // Görseldeki sabit renk paleti
+      const PARTY_COLORS = {
+        "AK PARTİ": "#f5b82e",
+        "MHP": "#7f1422",
+        "CHP": "#e3262e",
+        "İYİ PARTİ": "#29b6e6",
+        "DEM PARTİ": "#8b2fc9",
+        "DİĞER": "#9ea4ab"
+      };
+
+      const EXTRA_COLORS = ["#0d9488", "#ea580c", "#4f46e5", "#db2777", "#65a30d", "#0284c7"];
+      const dynamicPartyColors = {};
 
       let allRecords = [];
       let map = null;
       let geoLayer = null;
+      let labelsLayer = null;
       let geoData = null;
       let currentIlWinners = {};
       let currentIlTotals = {};
-      let partyColorMap = {};
 
       function trUpper(v) {
         return String(v || "").trim().toLocaleUpperCase("tr-TR");
       }
 
-      function normalizeCityName(name) {
-        let s = trUpper(name);
+      function toTitleCaseTr(name) {
+        const clean = String(name || "").trim();
+        if (!clean) return "";
+        return clean
+          .toLocaleLowerCase("tr-TR")
+          .split(/\s+/)
+          .map(function (w) {
+            return w.charAt(0).toLocaleUpperCase("tr-TR") + w.slice(1);
+          })
+          .join(" ");
+      }
+
+      function normalizeCityKey(name) {
+        const s = trUpper(name);
         if (s === "AFYON") return "AFYONKARAHİSAR";
         return s;
+      }
+
+      function mapToCanonicalParty(rawLabel) {
+        const u = trUpper(rawLabel);
+        if (!u) return "DİĞER";
+        if (u.indexOf("AK PART") !== -1 || u.indexOf("ADALET VE KALKINMA") !== -1 || u === "AKP") {
+          return "AK PARTİ";
+        }
+        if (u.indexOf("MHP") !== -1 || u.indexOf("MİLLİYETÇİ HAREKET") !== -1) {
+          return "MHP";
+        }
+        if (u.indexOf("CHP") !== -1 || u.indexOf("CUMHURİYET HALK") !== -1) {
+          return "CHP";
+        }
+        if (u.indexOf("İYİ PART") !== -1 || u.indexOf("IYI PART") !== -1) {
+          return "İYİ PARTİ";
+        }
+        if (
+          u.indexOf("DEM PART") !== -1 ||
+          u.indexOf("YEŞİL SOL") !== -1 ||
+          u.indexOf("YESIL SOL") !== -1 ||
+          u.indexOf("HDP") !== -1
+        ) {
+          return "DEM PARTİ";
+        }
+        if (u === "DİĞER" || u === "DIGER") {
+          return "DİĞER";
+        }
+        return rawLabel;
+      }
+
+      function getColorForLabel(label) {
+        const canon = mapToCanonicalParty(label);
+        if (PARTY_COLORS[canon]) return PARTY_COLORS[canon];
+        if (!dynamicPartyColors[canon]) {
+          const idx = Object.keys(dynamicPartyColors).length % EXTRA_COLORS.length;
+          dynamicPartyColors[canon] = EXTRA_COLORS[idx];
+        }
+        return dynamicPartyColors[canon];
       }
 
       function isSummaryText(txt) {
@@ -385,8 +482,6 @@
       }
 
       function decodeBufferSmart(buf) {
-        // Türkçe CSV dosyalarında Windows-1254 yaygın olduğu için önce Windows-1254 dene,
-        // karakter bozulması (replacement char) yoksa kullan; yoksa UTF-8'e dön.
         let winText = "";
         let utfText = "";
         try {
@@ -396,21 +491,9 @@
           winText = new TextDecoder("windows-1254").decode(buf);
         } catch (_) {}
 
-        if (winText && winText.indexOf("\uFFFD") === -1) {
-          return winText;
-        }
-        if (utfText && utfText.indexOf("\uFFFD") === -1) {
-          return utfText;
-        }
+        if (winText && winText.indexOf("\uFFFD") === -1) return winText;
+        if (utfText && utfText.indexOf("\uFFFD") === -1) return utfText;
         return winText || utfText || "";
-      }
-
-      function getPartyColor(name) {
-        if (!partyColorMap[name]) {
-          const idx = Object.keys(partyColorMap).length % PALETTE.length;
-          partyColorMap[name] = PALETTE[idx];
-        }
-        return partyColorMap[name];
       }
 
       function initMap() {
@@ -419,10 +502,12 @@
             document.getElementById("mapInfo").textContent = "Harita kütüphanesi yüklenemedi";
             return;
           }
-          map = L.map("map", { zoomSnap: 0.25 }).setView([39.05, 35.2], 5.6);
-          L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png", {
-            attribution: "&copy; OpenStreetMap &copy; CARTO"
-          }).addTo(map);
+          map = L.map("map", {
+            zoomSnap: 0.25,
+            attributionControl: false
+          }).setView([39.05, 35.2], 5.65);
+
+          labelsLayer = L.layerGroup().addTo(map);
         } catch (_) {
           document.getElementById("mapInfo").textContent = "Harita başlatılamadı";
         }
@@ -430,41 +515,48 @@
 
       function styleFeature(feature) {
         const rawCity = (feature.properties && (feature.properties.name || feature.properties.NAME || feature.properties.il)) || "";
-        const cityKey = normalizeCityName(rawCity);
+        const cityKey = normalizeCityKey(rawCity);
         const winner = currentIlWinners[cityKey];
-        const fillColor = winner ? getPartyColor(winner) : "#e2e8f0";
+        const fillColor = winner ? getColorForLabel(winner) : PARTY_COLORS["DİĞER"];
 
         return {
           fillColor: fillColor,
-          weight: 1.2,
+          weight: 1.5,
           opacity: 1,
           color: "#ffffff",
-          fillOpacity: winner ? 0.82 : 0.45
+          fillOpacity: 0.94
         };
       }
 
       function redrawGeoLayer() {
         if (!map || !geoData || typeof L === "undefined") return;
-        if (geoLayer) {
-          map.removeLayer(geoLayer);
-        }
+        if (geoLayer) map.removeLayer(geoLayer);
+        if (labelsLayer) labelsLayer.clearLayers();
+
         geoLayer = L.geoJSON(geoData, {
           style: styleFeature,
           onEachFeature: function (feature, layer) {
             const rawCity = (feature.properties && (feature.properties.name || feature.properties.NAME || feature.properties.il)) || "";
-            const cityKey = normalizeCityName(rawCity);
-            const winner = currentIlWinners[cityKey] || "Veri yok";
+            const cityKey = normalizeCityKey(rawCity);
+            const displayCity = toTitleCaseTr(rawCity || cityKey);
+            const winner = currentIlWinners[cityKey] || "DİĞER";
             const total = currentIlTotals[cityKey] || 0;
 
             layer.bindTooltip(
-              "<strong>" + (rawCity || cityKey) + "</strong><br/>Önde: " + winner + "<br/>Toplam: " + total.toLocaleString("tr-TR"),
+              "<strong>" + displayCity + "</strong><br/>Önde: " + winner + "<br/>Değer: " + total.toLocaleString("tr-TR"),
               { sticky: true }
             );
 
+            layer.on("mouseover", function () {
+              layer.setStyle({ weight: 2.4, color: "#0f172a" });
+            });
+            layer.on("mouseout", function () {
+              geoLayer.resetStyle(layer);
+            });
             layer.on("click", function () {
               const ilSelect = document.getElementById("ilSelect");
               for (let i = 0; i < ilSelect.options.length; i++) {
-                if (normalizeCityName(ilSelect.options[i].value) === cityKey) {
+                if (normalizeCityKey(ilSelect.options[i].value) === cityKey) {
                   ilSelect.value = ilSelect.options[i].value;
                   updateIlceSelect();
                   render();
@@ -472,6 +564,21 @@
                 }
               }
             });
+
+            try {
+              const center = layer.getBounds().getCenter();
+              if (center && isFinite(center.lat) && isFinite(center.lng)) {
+                L.marker(center, {
+                  icon: L.divIcon({
+                    className: "city-label",
+                    html: displayCity,
+                    iconSize: [90, 16],
+                    iconAnchor: [45, 8]
+                  }),
+                  interactive: false
+                }).addTo(labelsLayer);
+              }
+            } catch (_) {}
           }
         }).addTo(map);
       }
@@ -516,8 +623,6 @@
 
           const headers = (matrix[0] || []).map((h, idx) => String(h || "Sütun " + (idx + 1)).trim());
 
-          // D=3 (İl), E=4 (İlçe), F=5 (Mahalle), H=7 (Statü)
-          // Diğer sütunlardan sayısal değer içerenleri topla
           const numCols = [];
           for (let c = 0; c < headers.length; c++) {
             if (c === 3 || c === 4 || c === 5 || c === 7) continue;
@@ -528,9 +633,7 @@
                 break;
               }
             }
-            if (hasNum) {
-              numCols.push({ idx: c, name: headers[c] });
-            }
+            if (hasNum) numCols.push({ idx: c, name: headers[c] });
           }
 
           const rows = [];
@@ -693,7 +796,7 @@
           if (r.ilce && !isSummaryText(r.ilce)) ilceSet[r.ilce] = 1;
           if (r.mahalle && !isSummaryText(r.mahalle)) mahSet[r.mahalle] = 1;
 
-          const cityKey = normalizeCityName(r.il);
+          const cityKey = normalizeCityKey(r.il);
           ilTotals[cityKey] = (ilTotals[cityKey] || 0) + r.total;
           if (!ilPartyTotals[cityKey]) ilPartyTotals[cityKey] = {};
 
@@ -710,7 +813,6 @@
           }
         }
 
-        // Her il için en yüksek değerli kalemi belirle (harita renklendirme için)
         currentIlWinners = {};
         currentIlTotals = ilTotals;
         Object.keys(ilPartyTotals).forEach(function (cityKey) {
@@ -743,7 +845,7 @@
           const val = entry[1];
           const pct = ((val / grandSum) * 100).toFixed(1).replace(".", ",");
           const width = Math.max(2, (val / maxCol) * 100);
-          const color = getPartyColor(name);
+          const color = getColorForLabel(name);
           return (
             '<div class="item-row">' +
               '<div class="item-top">' +
@@ -757,12 +859,6 @@
             '</div>'
           );
         }).join("") || '<div class="note">Seçili kriterlere uygun kayıt bulunamadı.</div>';
-
-        // Lejant (ilk 6 kalem)
-        document.getElementById("mapLegend").innerHTML = sortedCols.slice(0, 6).map(function (entry) {
-          const c = getPartyColor(entry[0]);
-          return '<span class="legend-item"><span class="swatch" style="background:' + c + '"></span>' + entry[0] + '</span>';
-        }).join("");
 
         redrawGeoLayer();
 
@@ -778,6 +874,15 @@
           );
         }).join("") || '<tr><td colspan="5">Kayıt bulunamadı.</td></tr>';
       }
+
+      document.querySelectorAll(".legend-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          const pName = chip.getAttribute("data-party") || "";
+          const searchInput = document.getElementById("searchInput");
+          searchInput.value = (searchInput.value === pName) ? "" : pName;
+          render();
+        });
+      });
 
       initMap();
       loadGeoJson();
