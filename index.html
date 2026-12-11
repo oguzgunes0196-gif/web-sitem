@@ -36,7 +36,6 @@
       margin: 0;
       font-size: 20px;
       font-weight: 700;
-      letter-spacing: -0.01em;
     }
     header p {
       margin: 4px 0 0;
@@ -49,13 +48,13 @@
       margin: 16px auto 0;
       padding: 0 20px;
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 10px;
     }
-    @media (max-width: 1180px) {
-      .filters-wrap { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 1120px) {
+      .filters-wrap { grid-template-columns: repeat(2, 1fr); }
     }
-    @media (max-width: 680px) {
+    @media (max-width: 640px) {
       .filters-wrap { grid-template-columns: 1fr; }
     }
 
@@ -72,7 +71,6 @@
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.03em;
       margin-bottom: 6px;
     }
     select, input {
@@ -97,7 +95,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.32fr 1fr;
       gap: 18px;
       align-items: start;
     }
@@ -139,7 +137,7 @@
     }
     #map {
       width: 100%;
-      height: 460px;
+      height: 450px;
       border-radius: 8px;
       background: #f4f5f7;
       z-index: 1;
@@ -157,10 +155,10 @@
       font-size: 10px;
       font-weight: 700;
       text-shadow:
-        -1px -1px 0 rgba(15, 23, 42, 0.72),
-         1px -1px 0 rgba(15, 23, 42, 0.72),
-        -1px  1px 0 rgba(15, 23, 42, 0.72),
-         1px  1px 0 rgba(15, 23, 42, 0.72),
+        -1px -1px 0 rgba(15, 23, 42, 0.75),
+         1px -1px 0 rgba(15, 23, 42, 0.75),
+        -1px  1px 0 rgba(15, 23, 42, 0.75),
+         1px  1px 0 rgba(15, 23, 42, 0.75),
          0px  1px 2px rgba(0, 0, 0, 0.65);
       pointer-events: none;
       white-space: nowrap;
@@ -177,7 +175,6 @@
       border-top: 1px solid #e2e8f0;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.02em;
       color: #334155;
     }
     .legend-chip {
@@ -195,11 +192,37 @@
       flex-shrink: 0;
     }
 
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) {
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
     .item-row {
-      padding: 10px 12px;
+      padding: 9px 12px;
       border: 1px solid #eef2f6;
       border-radius: 10px;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
       background: #fafbfd;
     }
     .item-top {
@@ -207,23 +230,21 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .item-name {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
-      color: var(--text);
     }
     .item-right {
       text-align: right;
     }
     .item-pct {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
-      color: var(--text);
     }
     .item-num {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--muted);
     }
     .bar-bg {
@@ -240,7 +261,7 @@
 
     .table-box {
       margin-top: 14px;
-      max-height: 240px;
+      max-height: 220px;
       overflow: auto;
       border: 1px solid #e2e8f0;
       border-radius: 10px;
@@ -251,7 +272,7 @@
       font-size: 12px;
     }
     th, td {
-      padding: 8px 10px;
+      padding: 7px 10px;
       border-bottom: 1px solid #f1f5f9;
       text-align: left;
     }
@@ -261,6 +282,12 @@
       background: #f8fafc;
       color: var(--muted);
       font-weight: 700;
+    }
+    tr.clickable-row {
+      cursor: pointer;
+    }
+    tr.clickable-row:hover {
+      background: #f1f5f9;
     }
     .note {
       margin-top: 10px;
@@ -288,14 +315,6 @@
     </div>
 
     <div class="filter-card">
-      <label for="summaryModeSelect">Satır Türü</label>
-      <select id="summaryModeSelect">
-        <option value="exclude_totals">İlçe / Mahalle Kayıtları (Toplam Hariç)</option>
-        <option value="include_all">Tüm Satırlar (Toplam Dahil)</option>
-      </select>
-    </div>
-
-    <div class="filter-card">
       <label for="ilSelect">İl (D Sütunu)</label>
       <select id="ilSelect">
         <option value="ALL">Tüm Türkiye</option>
@@ -310,14 +329,14 @@
     </div>
 
     <div class="filter-card">
-      <label for="mahalleSelect">Mahalle / Köy (F Sütunu)</label>
+      <label for="mahalleSelect">Mahalle / Köy / Birim (F Sütunu)</label>
       <select id="mahalleSelect" disabled>
         <option value="ALL">Önce ilçe seçin</option>
       </select>
     </div>
 
     <div class="filter-card">
-      <label for="statuSelect">Statü (H) &amp; Arama</label>
+      <label for="statuSelect">Statü (H) &amp; Ara</label>
       <div style="display:flex; gap:6px;">
         <select id="statuSelect" style="width:46%;">
           <option value="ALL">Tümü</option>
@@ -347,24 +366,45 @@
           </div>
         </div>
 
-        <div class="note" id="colInfo"></div>
+        <div class="note" id="metaSummary"></div>
       </div>
 
       <div class="panel">
         <div class="panel-head">
           <h2 id="resultTitle">Türkiye Geneli</h2>
-          <span id="resultSub">Veriler hazırlanıyor...</span>
+          <span id="resultSub">Satır sonuçları hazırlanıyor...</span>
         </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-box">
+            <div class="kpi-label">Sandık Sayısı (I)</div>
+            <div class="kpi-val" id="kpiSandik">-</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Kayıtlı Seçmen (J)</div>
+            <div class="kpi-val" id="kpiKayitli">-</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Oy Kullanan (K)</div>
+            <div class="kpi-val" id="kpiKullanilan">-</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Geçerli Oy (L)</div>
+            <div class="kpi-val" id="kpiGecerli">-</div>
+          </div>
+        </div>
+
         <div id="breakdownList"></div>
+
         <div class="table-box">
           <table>
             <thead>
               <tr>
                 <th>İl (D)</th>
                 <th>İlçe (E)</th>
-                <th>Mahalle (F)</th>
+                <th>Birim (F)</th>
                 <th>Statü (H)</th>
-                <th>Toplam</th>
+                <th>Geçerli Oy (L)</th>
               </tr>
             </thead>
             <tbody id="detailTbody"></tbody>
@@ -377,7 +417,7 @@
   <script>
     (function () {
       const statusEl = document.getElementById("statusText");
-      const colInfoEl = document.getElementById("colInfo");
+      const metaSummaryEl = document.getElementById("metaSummary");
 
       const FILES = {
         dosya1: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1.csv",
@@ -386,7 +426,6 @@
 
       const GEOJSON_URL = "https://raw.githubusercontent.com/cihadturkiye/tr-geojson/master/geo/tr-cities-utf8.json";
 
-      // Görseldeki sabit renk paleti
       const PARTY_COLORS = {
         "AK PARTİ": "#f5b82e",
         "MHP": "#7f1422",
@@ -395,7 +434,6 @@
         "DEM PARTİ": "#8b2fc9",
         "DİĞER": "#9ea4ab"
       };
-
       const EXTRA_COLORS = ["#0d9488", "#ea580c", "#4f46e5", "#db2777", "#65a30d", "#0284c7"];
       const dynamicPartyColors = {};
 
@@ -404,8 +442,8 @@
       let geoLayer = null;
       let labelsLayer = null;
       let geoData = null;
-      let currentIlWinners = {};
-      let currentIlTotals = {};
+      let ilMapWinners = {};
+      let ilMapVotes = {};
 
       function trUpper(v) {
         return String(v || "").trim().toLocaleUpperCase("tr-TR");
@@ -468,17 +506,24 @@
         return dynamicPartyColors[canon];
       }
 
-      function isSummaryText(txt) {
-        const u = trUpper(txt);
-        return u.indexOf("TOPLAM") !== -1 || u.indexOf("GENEL") !== -1;
-      }
-
       function parseNum(v) {
         if (typeof v === "number") return isFinite(v) ? v : 0;
         if (!v) return 0;
         const clean = String(v).trim().replace(/\s+/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
         const n = parseFloat(clean);
         return isFinite(n) ? n : 0;
+      }
+
+      function fmtInt(n) {
+        return Math.round(Number(n) || 0).toLocaleString("tr-TR");
+      }
+
+      function fmtVote(n) {
+        const num = Number(n) || 0;
+        if (Math.abs(num - Math.round(num)) < 0.005) {
+          return Math.round(num).toLocaleString("tr-TR");
+        }
+        return num.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
 
       function decodeBufferSmart(buf) {
@@ -516,7 +561,7 @@
       function styleFeature(feature) {
         const rawCity = (feature.properties && (feature.properties.name || feature.properties.NAME || feature.properties.il)) || "";
         const cityKey = normalizeCityKey(rawCity);
-        const winner = currentIlWinners[cityKey];
+        const winner = ilMapWinners[cityKey];
         const fillColor = winner ? getColorForLabel(winner) : PARTY_COLORS["DİĞER"];
 
         return {
@@ -539,11 +584,11 @@
             const rawCity = (feature.properties && (feature.properties.name || feature.properties.NAME || feature.properties.il)) || "";
             const cityKey = normalizeCityKey(rawCity);
             const displayCity = toTitleCaseTr(rawCity || cityKey);
-            const winner = currentIlWinners[cityKey] || "DİĞER";
-            const total = currentIlTotals[cityKey] || 0;
+            const winner = ilMapWinners[cityKey] || "DİĞER";
+            const votes = ilMapVotes[cityKey] || 0;
 
             layer.bindTooltip(
-              "<strong>" + displayCity + "</strong><br/>Önde: " + winner + "<br/>Değer: " + total.toLocaleString("tr-TR"),
+              "<strong>" + displayCity + "</strong><br/>Önde: " + winner + "<br/>Geçerli Oy: " + fmtInt(votes),
               { sticky: true }
             );
 
@@ -595,6 +640,16 @@
         }
       }
 
+      function findPartyStartIdx(headers) {
+        for (let i = 0; i < headers.length; i++) {
+          const u = trUpper(headers[i]);
+          if (u === "AK PARTİ" || u === "AK PARTI" || u === "CHP" || u === "MHP") {
+            return i;
+          }
+        }
+        return headers.length > 12 ? 12 : 0;
+      }
+
       async function loadCsvFile(url, sourceLabel) {
         if (typeof XLSX === "undefined") {
           return { rows: [], headers: [], error: sourceLabel + ": SheetJS yüklenemedi" };
@@ -622,52 +677,72 @@
           }
 
           const headers = (matrix[0] || []).map((h, idx) => String(h || "Sütun " + (idx + 1)).trim());
+          const partyStart = findPartyStartIdx(headers);
 
-          const numCols = [];
-          for (let c = 0; c < headers.length; c++) {
-            if (c === 3 || c === 4 || c === 5 || c === 7) continue;
-            let hasNum = false;
-            for (let r = 1; r < Math.min(matrix.length, 40); r++) {
-              if (parseNum(matrix[r][c]) > 0) {
-                hasNum = true;
-                break;
-              }
-            }
-            if (hasNum) numCols.push({ idx: c, name: headers[c] });
-          }
-
+          let currentIl = "";
+          let currentIlce = "";
           const rows = [];
+
           for (let i = 1; i < matrix.length; i++) {
             const r = matrix[i];
             if (!r || !r.length) continue;
 
-            const il = String(r[3] ?? "").trim();
-            const ilce = String(r[4] ?? "").trim();
-            const mahalle = String(r[5] ?? "").trim();
-            const statu = String(r[7] ?? "").trim();
+            const noVal = String(r[0] ?? "").trim();
+            const dIl = String(r[3] ?? "").trim();
+            const eIlce = String(r[4] ?? "").trim();
+            const fBirim = String(r[5] ?? "").trim();
+            const hStatu = String(r[7] ?? "").trim();
 
-            if (!il && !ilce && !mahalle) continue;
+            if (!noVal && !dIl && !eIlce && !fBirim) continue;
 
-            const isSummaryRow = isSummaryText(il) || isSummaryText(ilce) || isSummaryText(mahalle) || isSummaryText(statu);
-            const values = {};
-            let total = 0;
-
-            for (let k = 0; k < numCols.length; k++) {
-              const col = numCols[k];
-              const val = parseNum(r[col.idx]);
-              values[col.name] = val;
-              total += val;
+            if (dIl) {
+              currentIl = dIl;
+              currentIlce = "";
+            }
+            if (eIlce && trUpper(eIlce).indexOf("TOPLAMI") === -1) {
+              currentIlce = eIlce;
             }
 
+            let rowKind = "unit";
+            if (dIl && eIlce && trUpper(eIlce).indexOf("TOPLAMI") !== -1) {
+              rowKind = "province_total";
+            } else if (eIlce && trUpper(eIlce).indexOf("TOPLAMI") === -1) {
+              rowKind = "district_row";
+            } else if (fBirim === "İl/İlçe merkezi" || fBirim === "Belde/Köy") {
+              rowKind = "sub_summary";
+            } else {
+              rowKind = "unit";
+            }
+
+            const partyVotes = {};
+            let partySum = 0;
+            for (let c = partyStart; c < headers.length; c++) {
+              const pName = headers[c];
+              const v = parseNum(r[c]);
+              partyVotes[pName] = v;
+              partySum += v;
+            }
+
+            const sandik = parseNum(r[8]);
+            const kayitli = parseNum(r[9]);
+            const kullanilan = parseNum(r[10]);
+            const gecerli = parseNum(r[11]) || partySum;
+
             rows.push({
+              id: sourceLabel + "#" + i,
               source: sourceLabel,
-              il: il || "Belirtilmemiş",
-              ilce: ilce,
-              mahalle: mahalle,
-              statu: statu,
-              isSummaryRow: isSummaryRow,
-              values: values,
-              total: total
+              rowIdx: i,
+              il: currentIl || "",
+              ilce: currentIlce || "",
+              birim: fBirim || (rowKind === "province_total" ? eIlce : (currentIlce || "")),
+              statu: hStatu || (rowKind === "province_total" ? "Seçim Çevresi Toplamı" : (rowKind === "district_row" ? "İlçe Satırı" : "")),
+              rowKind: rowKind,
+              sandik: sandik,
+              kayitli: kayitli,
+              kullanilan: kullanilan,
+              gecerli: gecerli,
+              partyVotes: partyVotes,
+              partySum: partySum
             });
           }
 
@@ -678,14 +753,10 @@
       }
 
       function populateIlSelect() {
-        const mode = document.getElementById("summaryModeSelect").value;
         const ilMap = {};
         for (let i = 0; i < allRecords.length; i++) {
-          const r = allRecords[i];
-          if (mode === "exclude_totals" && r.isSummaryRow) continue;
-          if (r.il && r.il !== "Belirtilmemiş" && !isSummaryText(r.il)) {
-            ilMap[r.il] = 1;
-          }
+          const il = allRecords[i].il;
+          if (il) ilMap[il] = 1;
         }
         const iller = Object.keys(ilMap).sort((a, b) => a.localeCompare(b, "tr"));
         const sel = document.getElementById("ilSelect");
@@ -707,7 +778,6 @@
 
       function updateIlceSelect() {
         const ilVal = document.getElementById("ilSelect").value;
-        const mode = document.getElementById("summaryModeSelect").value;
         const ilceSel = document.getElementById("ilceSelect");
         const mahSel = document.getElementById("mahalleSelect");
 
@@ -723,21 +793,18 @@
         const ilceMap = {};
         for (let i = 0; i < allRecords.length; i++) {
           const r = allRecords[i];
-          if (r.il !== ilVal || !r.ilce) continue;
-          if (mode === "exclude_totals" && (r.isSummaryRow || isSummaryText(r.ilce))) continue;
-          ilceMap[r.ilce] = 1;
+          if (r.il === ilVal && r.ilce) ilceMap[r.ilce] = 1;
         }
 
         const ilceler = Object.keys(ilceMap).sort((a, b) => a.localeCompare(b, "tr"));
         ilceSel.disabled = false;
-        ilceSel.innerHTML = '<option value="ALL">Tüm İlçeler (' + ilceler.length + ')</option>' +
+        ilceSel.innerHTML = '<option value="ALL">İlçe Seçin (' + ilceler.length + ' İlçe)</option>' +
           ilceler.map(i => '<option value="' + i.replace(/"/g, "&quot;") + '">' + i + '</option>').join("");
       }
 
       function updateMahalleSelect() {
         const ilVal = document.getElementById("ilSelect").value;
         const ilceVal = document.getElementById("ilceSelect").value;
-        const mode = document.getElementById("summaryModeSelect").value;
         const mahSel = document.getElementById("mahalleSelect");
 
         if (ilVal === "ALL" || ilceVal === "ALL") {
@@ -749,130 +816,230 @@
         const mahMap = {};
         for (let i = 0; i < allRecords.length; i++) {
           const r = allRecords[i];
-          if (r.il !== ilVal || r.ilce !== ilceVal || !r.mahalle) continue;
-          if (mode === "exclude_totals" && (r.isSummaryRow || isSummaryText(r.mahalle))) continue;
-          mahMap[r.mahalle] = 1;
+          if (r.il === ilVal && r.ilce === ilceVal && r.rowKind !== "district_row" && r.birim) {
+            mahMap[r.birim] = 1;
+          }
         }
 
         const mahalleler = Object.keys(mahMap).sort((a, b) => a.localeCompare(b, "tr"));
         mahSel.disabled = false;
-        mahSel.innerHTML = '<option value="ALL">Tüm Mahalle / Köyler (' + mahalleler.length + ')</option>' +
+        mahSel.innerHTML = '<option value="ALL">İlçe Satırı (Tüm Birimler: ' + mahalleler.length + ')</option>' +
           mahalleler.map(m => '<option value="' + m.replace(/"/g, "&quot;") + '">' + m + '</option>').join("");
+      }
+
+      function buildIlMapSummary(ds) {
+        ilMapWinners = {};
+        ilMapVotes = {};
+        const seenProv = {};
+        const perIlParty = {};
+
+        for (let i = 0; i < allRecords.length; i++) {
+          const r = allRecords[i];
+          if (ds !== "all" && r.source !== ds) continue;
+          if (!r.il || r.rowKind !== "province_total") continue;
+
+          const uniqKey = r.source + "|" + r.il;
+          if (seenProv[uniqKey]) continue;
+          seenProv[uniqKey] = true;
+
+          const cityKey = normalizeCityKey(r.il);
+          ilMapVotes[cityKey] = (ilMapVotes[cityKey] || 0) + r.gecerli;
+          if (!perIlParty[cityKey]) perIlParty[cityKey] = {};
+
+          const pKeys = Object.keys(r.partyVotes);
+          for (let k = 0; k < pKeys.length; k++) {
+            const pName = pKeys[k];
+            perIlParty[cityKey][pName] = (perIlParty[cityKey][pName] || 0) + r.partyVotes[pName];
+          }
+        }
+
+        Object.keys(perIlParty).forEach(function (cityKey) {
+          const sorted = Object.entries(perIlParty[cityKey]).sort((a, b) => b[1] - a[1]);
+          if (sorted[0] && sorted[0][1] > 0) {
+            ilMapWinners[cityKey] = sorted[0][0];
+          }
+        });
       }
 
       function render() {
         const ds = document.getElementById("datasetSelect").value;
-        const mode = document.getElementById("summaryModeSelect").value;
         const ilF = document.getElementById("ilSelect").value;
         const ilceF = document.getElementById("ilceSelect").value;
         const mahF = document.getElementById("mahalleSelect").value;
         const statuF = document.getElementById("statuSelect").value;
         const q = trUpper(document.getElementById("searchInput").value);
 
-        const colTotals = {};
-        const ilPartyTotals = {};
-        const ilTotals = {};
-        const ilSet = {};
-        const ilceSet = {};
-        const mahSet = {};
-        const tableRows = [];
-        let matched = 0;
+        buildIlMapSummary(ds);
+
+        // Seçili düzeye göre doğrudan ilgili satır(lar)ı yatay olarak oku
+        const selectedRows = [];
+        const seenProv = {};
 
         for (let i = 0; i < allRecords.length; i++) {
           const r = allRecords[i];
           if (ds !== "all" && r.source !== ds) continue;
-          if (mode === "exclude_totals" && r.isSummaryRow) continue;
-          if (ilF !== "ALL" && r.il !== ilF) continue;
-          if (ilceF !== "ALL" && r.ilce !== ilceF) continue;
-          if (mahF !== "ALL" && r.mahalle !== mahF) continue;
           if (statuF !== "ALL" && r.statu !== statuF) continue;
           if (q) {
-            const hay = trUpper(r.il + " " + r.ilce + " " + r.mahalle + " " + r.statu);
+            const hay = trUpper(r.il + " " + r.ilce + " " + r.birim + " " + r.statu);
             if (hay.indexOf(q) === -1) continue;
           }
 
-          matched++;
-          if (r.il && !isSummaryText(r.il)) ilSet[r.il] = 1;
-          if (r.ilce && !isSummaryText(r.ilce)) ilceSet[r.ilce] = 1;
-          if (r.mahalle && !isSummaryText(r.mahalle)) mahSet[r.mahalle] = 1;
-
-          const cityKey = normalizeCityKey(r.il);
-          ilTotals[cityKey] = (ilTotals[cityKey] || 0) + r.total;
-          if (!ilPartyTotals[cityKey]) ilPartyTotals[cityKey] = {};
-
-          const keys = Object.keys(r.values);
-          for (let k = 0; k < keys.length; k++) {
-            const colName = keys[k];
-            const val = r.values[colName];
-            colTotals[colName] = (colTotals[colName] || 0) + val;
-            ilPartyTotals[cityKey][colName] = (ilPartyTotals[cityKey][colName] || 0) + val;
-          }
-
-          if (tableRows.length < 100) {
-            tableRows.push(r);
+          if (ilF === "ALL") {
+            if (r.rowKind !== "province_total") continue;
+            const uKey = r.source + "|" + r.il;
+            if (seenProv[uKey]) continue;
+            seenProv[uKey] = true;
+            selectedRows.push(r);
+          } else if (ilceF === "ALL") {
+            if (r.il !== ilF || r.rowKind !== "province_total") continue;
+            const uKey = r.source + "|" + r.il;
+            if (seenProv[uKey]) continue;
+            seenProv[uKey] = true;
+            selectedRows.push(r);
+          } else if (mahF === "ALL") {
+            if (r.il === ilF && r.ilce === ilceF && r.rowKind === "district_row") {
+              selectedRows.push(r);
+            }
+          } else {
+            if (r.il === ilF && r.ilce === ilceF && r.birim === mahF && r.rowKind !== "district_row") {
+              selectedRows.push(r);
+            }
           }
         }
 
-        currentIlWinners = {};
-        currentIlTotals = ilTotals;
-        Object.keys(ilPartyTotals).forEach(function (cityKey) {
-          const entries = Object.entries(ilPartyTotals[cityKey]).sort((a, b) => b[1] - a[1]);
-          if (entries[0] && entries[0][1] > 0) {
-            currentIlWinners[cityKey] = entries[0][0];
+        // Alt tabloda ilgili il / ilçe / mahalle satırlarını listele (tıklayınca o satırı seç)
+        const listRows = [];
+        for (let i = 0; i < allRecords.length; i++) {
+          const r = allRecords[i];
+          if (ds !== "all" && r.source !== ds) continue;
+          if (ilF !== "ALL" && r.il !== ilF) continue;
+          if (ilceF !== "ALL" && r.ilce !== ilceF) continue;
+          if (statuF !== "ALL" && r.statu !== statuF) continue;
+          if (q) {
+            const hay = trUpper(r.il + " " + r.ilce + " " + r.birim + " " + r.statu);
+            if (hay.indexOf(q) === -1) continue;
           }
-        });
+          if (r.rowKind === "province_total") {
+            const uKey = "list|" + r.source + "|" + r.il;
+            if (seenProv[uKey]) continue;
+            seenProv[uKey] = true;
+          }
+          listRows.push(r);
+          if (listRows.length >= 120) break;
+        }
+
+        let sumSandik = 0;
+        let sumKayitli = 0;
+        let sumKullanilan = 0;
+        let sumGecerli = 0;
+        const partyTotals = {};
+
+        for (let s = 0; s < selectedRows.length; s++) {
+          const row = selectedRows[s];
+          sumSandik += row.sandik;
+          sumKayitli += row.kayitli;
+          sumKullanilan += row.kullanilan;
+          sumGecerli += row.gecerli;
+
+          const pKeys = Object.keys(row.partyVotes);
+          for (let k = 0; k < pKeys.length; k++) {
+            const pName = pKeys[k];
+            partyTotals[pName] = (partyTotals[pName] || 0) + row.partyVotes[pName];
+          }
+        }
 
         const titleParts = [ilF !== "ALL" ? ilF : "Türkiye Geneli"];
         if (ilceF !== "ALL") titleParts.push(ilceF);
         if (mahF !== "ALL") titleParts.push(mahF);
-        if (statuF !== "ALL") titleParts.push(statuF);
         document.getElementById("resultTitle").textContent = titleParts.join(" · ");
 
-        document.getElementById("resultSub").textContent =
-          matched.toLocaleString("tr-TR") + " kayıt · " +
-          Object.keys(ilSet).length + " İl · " +
-          Object.keys(ilceSet).length + " İlçe · " +
-          Object.keys(mahSet).length + " Mahalle/Köy";
+        const levelDesc =
+          ilF === "ALL" ? "Seçim çevresi toplam satırları (yatay)" :
+          ilceF === "ALL" ? "İl seçim çevresi toplam satırı (yatay)" :
+          mahF === "ALL" ? "İlçe satırı sonuçları (yatay)" :
+          "Birim / mahalle satırı sonuçları (yatay)";
 
-        const sortedCols = Object.entries(colTotals).sort((a, b) => b[1] - a[1]);
-        let grandSum = 0;
-        for (let s = 0; s < sortedCols.length; s++) grandSum += sortedCols[s][1];
-        if (grandSum <= 0) grandSum = 1;
-        const maxCol = (sortedCols[0] && sortedCols[0][1]) || 1;
+        document.getElementById("resultSub").textContent = levelDesc;
 
-        document.getElementById("breakdownList").innerHTML = sortedCols.slice(0, 14).map(function (entry) {
-          const name = entry[0];
-          const val = entry[1];
-          const pct = ((val / grandSum) * 100).toFixed(1).replace(".", ",");
-          const width = Math.max(2, (val / maxCol) * 100);
-          const color = getColorForLabel(name);
+        document.getElementById("kpiSandik").textContent = fmtInt(sumSandik);
+        document.getElementById("kpiKayitli").textContent = fmtInt(sumKayitli);
+        document.getElementById("kpiKullanilan").textContent = fmtInt(sumKullanilan);
+        document.getElementById("kpiGecerli").textContent = fmtInt(sumGecerli);
+
+        const denom = sumGecerli > 0 ? sumGecerli : (Object.values(partyTotals).reduce((a, b) => a + b, 0) || 1);
+        const sortedParties = Object.entries(partyTotals).sort((a, b) => b[1] - a[1]);
+        const topPartyVal = (sortedParties[0] && sortedParties[0][1]) || 1;
+
+        document.getElementById("breakdownList").innerHTML = sortedParties.filter(x => x[1] > 0).map(function (entry) {
+          const pName = entry[0];
+          const pVal = entry[1];
+          const pct = ((pVal / denom) * 100).toFixed(2).replace(".", ",");
+          const barW = Math.max(2, (pVal / topPartyVal) * 100);
+          const color = getColorForLabel(pName);
           return (
             '<div class="item-row">' +
               '<div class="item-top">' +
-                '<span class="item-name">' + name + '</span>' +
+                '<span class="item-name">' + pName + '</span>' +
                 '<div class="item-right">' +
                   '<div class="item-pct">%' + pct + '</div>' +
-                  '<div class="item-num">' + val.toLocaleString("tr-TR") + '</div>' +
+                  '<div class="item-num">' + fmtVote(pVal) + '</div>' +
                 '</div>' +
               '</div>' +
-              '<div class="bar-bg"><div class="bar-fill" style="width:' + width + '%;background:' + color + '"></div></div>' +
+              '<div class="bar-bg"><div class="bar-fill" style="width:' + barW + '%;background:' + color + '"></div></div>' +
             '</div>'
           );
-        }).join("") || '<div class="note">Seçili kriterlere uygun kayıt bulunamadı.</div>';
+        }).join("") || '<div class="note">Seçili satırda oy verisi bulunamadı.</div>';
 
         redrawGeoLayer();
+        if (map && ilF !== "ALL") {
+          const cKey = normalizeCityKey(ilF);
+          if (geoLayer) {
+            geoLayer.eachLayer(function (lyr) {
+              const fName = (lyr.feature && lyr.feature.properties && (lyr.feature.properties.name || lyr.feature.properties.NAME)) || "";
+              if (normalizeCityKey(fName) === cKey && lyr.getBounds) {
+                try { map.fitBounds(lyr.getBounds(), { padding: [20, 20], maxZoom: 9 }); } catch (_) {}
+              }
+            });
+          }
+        } else if (map) {
+          map.setView([39.05, 35.2], 5.65);
+        }
 
-        document.getElementById("detailTbody").innerHTML = tableRows.map(function (r) {
+        document.getElementById("detailTbody").innerHTML = listRows.map(function (r, idx) {
           return (
-            "<tr>" +
-              "<td>" + r.il + "</td>" +
-              "<td>" + r.ilce + "</td>" +
-              "<td>" + r.mahalle + "</td>" +
-              "<td>" + r.statu + "</td>" +
-              "<td>" + r.total.toLocaleString("tr-TR") + "</td>" +
-            "</tr>"
+            '<tr class="clickable-row" data-list-idx="' + idx + '">' +
+              '<td>' + (r.il || "-") + '</td>' +
+              '<td>' + (r.ilce || "-") + '</td>' +
+              '<td>' + (r.birim || "-") + '</td>' +
+              '<td>' + (r.statu || "-") + '</td>' +
+              '<td>' + fmtInt(r.gecerli) + '</td>' +
+            '</tr>'
           );
-        }).join("") || '<tr><td colspan="5">Kayıt bulunamadı.</td></tr>';
+        }).join("") || '<tr><td colspan="5">Satır bulunamadı.</td></tr>';
+
+        document.querySelectorAll("#detailTbody tr.clickable-row").forEach(function (tr) {
+          tr.addEventListener("click", function () {
+            const idx = Number(tr.getAttribute("data-list-idx"));
+            const clicked = listRows[idx];
+            if (!clicked) return;
+
+            const ilSel = document.getElementById("ilSelect");
+            if (clicked.il) {
+              ilSel.value = clicked.il;
+              updateIlceSelect();
+            }
+            const ilceSel = document.getElementById("ilceSelect");
+            if (clicked.ilce && !ilceSel.disabled) {
+              ilceSel.value = clicked.ilce;
+              updateMahalleSelect();
+            }
+            const mahSel = document.getElementById("mahalleSelect");
+            if (clicked.rowKind !== "district_row" && clicked.rowKind !== "province_total" && clicked.birim && !mahSel.disabled) {
+              mahSel.value = clicked.birim;
+            }
+            render();
+          });
+        });
       }
 
       document.querySelectorAll(".legend-chip").forEach(function (chip) {
@@ -903,22 +1070,15 @@
 
         const h = r1.headers.length ? r1.headers : r2.headers;
         if (h && h.length) {
-          colInfoEl.textContent =
-            "Sütunlar — D (İl): " + (h[3] || "-") +
-            " | E (İlçe): " + (h[4] || "-") +
-            " | F (Mahalle): " + (h[5] || "-") +
-            " | H (Statü): " + (h[7] || "-");
+          const pStart = findPartyStartIdx(h);
+          metaSummaryEl.textContent =
+            "D (İl) | E (İlçe) | F (Birim) | H (Statü) | I-L (Sandık/Seçmen/Geçerli) | " +
+            (h[pStart] || "Partiler") + " .. " + (h[h.length - 1] || "");
         }
 
         populateIlSelect();
         populateStatuSelect();
         updateIlceSelect();
-
-        document.getElementById("summaryModeSelect").addEventListener("change", function () {
-          populateIlSelect();
-          updateIlceSelect();
-          render();
-        });
 
         document.getElementById("ilSelect").addEventListener("change", function () {
           updateIlceSelect();
