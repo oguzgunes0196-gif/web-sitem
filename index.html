@@ -51,7 +51,7 @@
 
     .filters-bar {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
       margin-bottom: 12px;
     }
@@ -403,7 +403,7 @@
   <header>
     <div>
       <h1>2023 Milletvekili Bölge Bazlı Seçim Sonuçları</h1>
-      <p id="statusText">CSV dosyaları yükleniyor...</p>
+      <p id="statusText">CSV dosyası yükleniyor...</p>
     </div>
   </header>
 
@@ -411,15 +411,6 @@
 
   <div class="page-container">
     <section class="filters-bar">
-      <div class="filter-box">
-        <label for="datasetSelect">Dosya Seçimi</label>
-        <select id="datasetSelect">
-          <option value="all">İki Dosya Birlikte</option>
-          <option value="dosya1">Sonuçlar-1</option>
-          <option value="dosya2">Sonuçlar-2</option>
-        </select>
-      </div>
-
       <div class="filter-box">
         <label for="ilSelect">İl (D Sütunu)</label>
         <select id="ilSelect">
@@ -532,10 +523,7 @@
       const popupEl = document.getElementById("mapPopup");
       const provincesLayer = document.getElementById("trProvincesLayer");
 
-      const FILES = {
-        dosya1: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1.csv",
-        dosya2: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2.csv"
-      };
+      const CSV_FILE = "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları.csv";
 
       const PARTY_COLORS = {
         "AK PARTİ": "#f5b82e",
@@ -719,7 +707,6 @@
       }
 
       // Ondalıklı oy değerlerini virgülden sonraki kısma göre en yakın tam sayıya yuvarlar
-      // Örn: "1,01111111111111" -> 1.01111111111111 -> 1
       function parseRoundedVote(v) {
         if (typeof v === "number") {
           return isFinite(v) ? Math.round(v) : 0;
@@ -740,10 +727,6 @@
 
         const n = parseFloat(norm);
         return isFinite(n) ? Math.round(n) : 0;
-      }
-
-      function parseNum(v) {
-        return parseRoundedVote(v);
       }
 
       function fmtInt(n) {
@@ -899,14 +882,14 @@
         return headers.length > 12 ? 12 : 0;
       }
 
-      async function loadCsvFile(url, sourceLabel) {
+      async function loadCsvFile(url) {
         if (typeof XLSX === "undefined") {
-          return { rows: [], headers: [], parties: [], error: sourceLabel + ": SheetJS yüklenemedi" };
+          return { rows: [], headers: [], parties: [], error: "SheetJS yüklenemedi" };
         }
         try {
           const res = await fetch(encodeURI(url));
           if (!res.ok) {
-            return { rows: [], headers: [], parties: [], error: sourceLabel + ": HTTP " + res.status };
+            return { rows: [], headers: [], parties: [], error: "Dosya okunamadı (HTTP " + res.status + ")" };
           }
           const buf = await res.arrayBuffer();
           const text = decodeBufferSmart(buf);
@@ -917,12 +900,12 @@
           const wb = XLSX.read(text, { type: "string", FS: semi > comma ? ";" : "," });
           const sheetName = wb.SheetNames && wb.SheetNames[0];
           if (!sheetName) {
-            return { rows: [], headers: [], parties: [], error: sourceLabel + ": Sayfa bulunamadı" };
+            return { rows: [], headers: [], parties: [], error: "Sayfa bulunamadı" };
           }
 
           const matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
           if (!matrix || !matrix.length) {
-            return { rows: [], headers: [], parties: [], error: sourceLabel + ": Satır yok" };
+            return { rows: [], headers: [], parties: [], error: "Satır bulunamadı" };
           }
 
           const headers = (matrix[0] || []).map(function (h, idx) {
@@ -982,8 +965,7 @@
             const gecerli = parseRoundedVote(r[11]) || partySum;
 
             rows.push({
-              id: sourceLabel + "#" + i,
-              source: sourceLabel,
+              id: "row#" + i,
               rowIdx: i,
               il: currentIl || "",
               ilce: currentIlce || "",
@@ -1001,7 +983,7 @@
 
           return { rows: rows, headers: headers, parties: parties, error: null };
         } catch (err) {
-          return { rows: [], headers: [], parties: [], error: sourceLabel + ": " + err.message };
+          return { rows: [], headers: [], parties: [], error: err.message };
         }
       }
 
@@ -1080,7 +1062,7 @@
           mahalleler.map(function (m) { return '<option value="' + m.replace(/"/g, "&quot;") + '">' + m + '</option>'; }).join("");
       }
 
-      function buildIlMapSummary(ds) {
+      function buildIlMapSummary() {
         ilMapWinners = {};
         ilMapVotes = {};
         ilMapParties = {};
@@ -1089,12 +1071,10 @@
 
         for (let i = 0; i < allRecords.length; i++) {
           const r = allRecords[i];
-          if (ds !== "all" && r.source !== ds) continue;
           if (!r.il || r.rowKind !== "province_total") continue;
 
-          const uniqKey = r.source + "|" + r.il;
-          if (seenProv[uniqKey]) continue;
-          seenProv[uniqKey] = true;
+          if (seenProv[r.il]) continue;
+          seenProv[r.il] = true;
 
           const cityKey = normalizeCityKey(r.il);
           ilMapVotes[cityKey] = Math.round((ilMapVotes[cityKey] || 0) + r.gecerli);
@@ -1116,7 +1096,7 @@
         });
       }
 
-      function renderMatrixTable(ds, ilF, ilceF, statuF, q) {
+      function renderMatrixTable(ilF, ilceF, statuF, q) {
         const thead = document.getElementById("matrixThead");
         const tbody = document.getElementById("matrixTbody");
         const mTitle = document.getElementById("matrixTitle");
@@ -1132,14 +1112,12 @@
 
           for (let i = 0; i < allRecords.length; i++) {
             const r = allRecords[i];
-            if (ds !== "all" && r.source !== ds) continue;
             if (r.rowKind !== "province_total" || !r.il) continue;
             if (statuF !== "ALL" && r.statu !== statuF) continue;
             if (q && trUpper(r.il).indexOf(q) === -1) continue;
 
-            const uKey = r.source + "|" + r.il;
-            if (seenProv[uKey]) continue;
-            seenProv[uKey] = true;
+            if (seenProv[r.il]) continue;
+            seenProv[r.il] = true;
 
             matrixRows.push({
               label: r.il,
@@ -1157,7 +1135,6 @@
 
           for (let i = 0; i < allRecords.length; i++) {
             const r = allRecords[i];
-            if (ds !== "all" && r.source !== ds) continue;
             if (r.il !== ilF || r.rowKind !== "district_row" || !r.ilce) continue;
             if (statuF !== "ALL" && r.statu !== statuF) continue;
             if (q && trUpper(r.ilce + " " + r.statu).indexOf(q) === -1) continue;
@@ -1178,7 +1155,6 @@
 
           for (let i = 0; i < allRecords.length; i++) {
             const r = allRecords[i];
-            if (ds !== "all" && r.source !== ds) continue;
             if (r.il !== ilF || r.ilce !== ilceF || r.rowKind === "district_row") continue;
             if (statuF !== "ALL" && r.statu !== statuF) continue;
             if (q && trUpper(r.birim + " " + r.statu).indexOf(q) === -1) continue;
@@ -1261,21 +1237,19 @@
       }
 
       function render() {
-        const ds = document.getElementById("datasetSelect").value;
         const ilF = document.getElementById("ilSelect").value;
         const ilceF = document.getElementById("ilceSelect").value;
         const mahF = document.getElementById("mahalleSelect").value;
         const statuF = document.getElementById("statuSelect").value;
         const q = trUpper(document.getElementById("searchInput").value);
 
-        buildIlMapSummary(ds);
+        buildIlMapSummary();
 
         const selectedRows = [];
         const seenProv = {};
 
         for (let i = 0; i < allRecords.length; i++) {
           const r = allRecords[i];
-          if (ds !== "all" && r.source !== ds) continue;
           if (statuF !== "ALL" && r.statu !== statuF) continue;
           if (q) {
             const hay = trUpper(r.il + " " + r.ilce + " " + r.birim + " " + r.statu);
@@ -1284,15 +1258,13 @@
 
           if (ilF === "ALL") {
             if (r.rowKind !== "province_total") continue;
-            const uKey = r.source + "|" + r.il;
-            if (seenProv[uKey]) continue;
-            seenProv[uKey] = true;
+            if (seenProv[r.il]) continue;
+            seenProv[r.il] = true;
             selectedRows.push(r);
           } else if (ilceF === "ALL") {
             if (r.il !== ilF || r.rowKind !== "province_total") continue;
-            const uKey = r.source + "|" + r.il;
-            if (seenProv[uKey]) continue;
-            seenProv[uKey] = true;
+            if (seenProv[r.il]) continue;
+            seenProv[r.il] = true;
             selectedRows.push(r);
           } else if (mahF === "ALL") {
             if (r.il === ilF && r.ilce === ilceF && r.rowKind === "district_row") {
@@ -1366,7 +1338,7 @@
         }).join("") || '<div class="muted-note">Seçili satırda oy verisi bulunamadı.</div>';
 
         renderTrSvgMap();
-        renderMatrixTable(ds, ilF, ilceF, statuF, q);
+        renderMatrixTable(ilF, ilceF, statuF, q);
       }
 
       document.querySelectorAll(".legend-item").forEach(function (item) {
@@ -1380,31 +1352,16 @@
 
       renderTrSvgMap();
 
-      Promise.all([
-        loadCsvFile(FILES.dosya1, "dosya1"),
-        loadCsvFile(FILES.dosya2, "dosya2")
-      ]).then(function (results) {
-        const r1 = results[0];
-        const r2 = results[1];
-        allRecords = r1.rows.concat(r2.rows);
+      loadCsvFile(CSV_FILE).then(function (res) {
+        allRecords = res.rows;
+        allPartyNames = res.parties || [];
 
-        const pSet = {};
-        const orderedParties = [];
-        (r1.parties || []).concat(r2.parties || []).forEach(function (p) {
-          if (p && !pSet[p]) {
-            pSet[p] = 1;
-            orderedParties.push(p);
-          }
-        });
-        allPartyNames = orderedParties;
-
-        const errs = [r1.error, r2.error].filter(Boolean);
         statusEl.textContent =
-          "Dosya-1: " + r1.rows.length.toLocaleString("tr-TR") + " satır · " +
-          "Dosya-2: " + r2.rows.length.toLocaleString("tr-TR") + " satır" +
-          (errs.length ? " · " + errs.join(" | ") : "");
+          "Yüklenen dosya: 2023 Milletvekili Bölge Bazlı Seçim Sonuçları.csv (" +
+          res.rows.length.toLocaleString("tr-TR") + " satır)" +
+          (res.error ? " · " + res.error : "");
 
-        const h = r1.headers.length ? r1.headers : r2.headers;
+        const h = res.headers;
         if (h && h.length) {
           const pStart = findPartyStartIdx(h);
           metaSummaryEl.textContent =
@@ -1426,7 +1383,7 @@
           render();
         });
 
-        ["datasetSelect", "mahalleSelect", "statuSelect", "searchInput"].forEach(function (id) {
+        ["mahalleSelect", "statuSelect", "searchInput"].forEach(function (id) {
           const el = document.getElementById(id);
           el.addEventListener("input", render);
           el.addEventListener("change", render);
