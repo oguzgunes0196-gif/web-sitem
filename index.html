@@ -142,7 +142,7 @@
 
     .map-stage {
       position: relative;
-      background: #ffffff;
+      background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 8px;
@@ -152,19 +152,40 @@
       position: relative;
       width: 100%;
       height: 340px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       background: #ffffff;
       border-radius: 8px;
       overflow: hidden;
+      border: 1px solid #e2e8f0;
     }
-    #haritaCanvas {
+    #trMapSvg {
       width: 100%;
       height: 100%;
-      object-fit: contain;
       display: block;
+      user-select: none;
+    }
+    .province-poly {
+      stroke: #0f172a;
+      stroke-width: 1.1;
+      stroke-linejoin: round;
       cursor: pointer;
+      transition: fill-opacity 0.14s ease, stroke-width 0.14s ease;
+    }
+    .province-poly:hover,
+    .province-poly.is-hovered {
+      stroke: #0f172a;
+      stroke-width: 2.2;
+      fill-opacity: 1;
+    }
+    .province-label {
+      font-size: 6.6px;
+      font-weight: 700;
+      fill: #0f172a;
+      pointer-events: none;
+      dominant-baseline: central;
+      text-anchor: middle;
+      paint-order: stroke;
+      stroke: rgba(255, 255, 255, 0.88);
+      stroke-width: 2px;
     }
 
     .map-popup {
@@ -237,7 +258,7 @@
       font-size: 11.5px;
       font-weight: 700;
       color: #334155;
-      background: #f8fafc;
+      background: #ffffff;
       border-radius: 6px;
     }
     .legend-item {
@@ -441,7 +462,10 @@
 
           <div class="map-stage">
             <div class="map-canvas-wrap">
-              <canvas id="haritaCanvas"></canvas>
+              <svg id="trMapSvg" viewBox="0 0 800 330" preserveAspectRatio="xMidYMid meet" aria-label="Türkiye Haritası">
+                <image id="haritaBgImg" href="./harita.png" x="0" y="0" width="800" height="330" preserveAspectRatio="xMidYMid meet" opacity="0.22" />
+                <g id="trProvincesLayer"></g>
+              </svg>
             </div>
             <div class="legend-row" id="legendRow">
               <span class="legend-item" data-party="AK PARTİ"><span class="legend-sq" style="background:#f5b82e;"></span>AK PARTİ</span>
@@ -506,14 +530,12 @@
       const statusEl = document.getElementById("statusText");
       const metaSummaryEl = document.getElementById("metaSummary");
       const popupEl = document.getElementById("mapPopup");
-      const canvas = document.getElementById("haritaCanvas");
-      const ctx = canvas.getContext("2d");
+      const provincesLayer = document.getElementById("trProvincesLayer");
 
       const FILES = {
         dosya1: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1.csv",
         dosya2: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2.csv"
       };
-      const MAP_IMAGE_SRC = "./harita.png";
 
       const PARTY_COLORS = {
         "AK PARTİ": "#f5b82e",
@@ -526,35 +548,89 @@
       const EXTRA_COLORS = ["#0d9488", "#ea580c", "#4f46e5", "#db2777", "#65a30d", "#0284c7"];
       const dynamicPartyColors = {};
 
-      // harita.png üzerindeki 81 ilin normalize edilmiş (nx, ny) merkez noktaları
-      const CITY_ANCHORS = [
-        ["EDİRNE", 0.064, 0.255], ["KIRKLARELİ", 0.105, 0.145], ["TEKİRDAĞ", 0.112, 0.275],
-        ["İSTANBUL", 0.185, 0.230], ["ÇANAKKALE", 0.068, 0.440], ["BALIKESİR", 0.125, 0.460],
-        ["BURSA", 0.185, 0.415], ["YALOVA", 0.176, 0.340], ["KOCAELİ", 0.228, 0.315],
-        ["SAKARYA", 0.255, 0.340], ["DÜZCE", 0.295, 0.320], ["ZONGULDAK", 0.295, 0.215],
-        ["BARTIN", 0.335, 0.155], ["KARABÜK", 0.358, 0.230], ["KASTAMONU", 0.425, 0.220],
-        ["SİNOP", 0.495, 0.175], ["ÇANKIRI", 0.415, 0.335], ["BOLU", 0.315, 0.375],
-        ["ANKARA", 0.365, 0.455], ["ESKİŞEHİR", 0.275, 0.485], ["BİLECİK", 0.235, 0.420],
-        ["KÜTAHYA", 0.215, 0.545], ["MANİSA", 0.118, 0.610], ["İZMİR", 0.088, 0.695],
-        ["AYDIN", 0.115, 0.785], ["MUĞLA", 0.142, 0.895], ["DENİZLİ", 0.172, 0.815],
-        ["UŞAK", 0.185, 0.665], ["AFYONKARAHİSAR", 0.245, 0.655], ["ISPARTA", 0.268, 0.755],
-        ["BURDUR", 0.228, 0.810], ["ANTALYA", 0.275, 0.905], ["KARAMAN", 0.395, 0.880],
-        ["KONYA", 0.355, 0.750], ["AKSARAY", 0.425, 0.680], ["KIRŞEHİR", 0.445, 0.560],
-        ["KIRIKKALE", 0.415, 0.495], ["YOZGAT", 0.485, 0.485], ["ÇORUM", 0.465, 0.360],
-        ["AMASYA", 0.525, 0.335], ["SAMSUN", 0.555, 0.245], ["TOKAT", 0.565, 0.385],
-        ["SİVAS", 0.595, 0.490], ["NEVŞEHİR", 0.470, 0.630], ["NİĞDE", 0.475, 0.725],
-        ["KAYSERİ", 0.525, 0.640], ["MERSİN", 0.425, 0.955], ["ADANA", 0.505, 0.815],
-        ["OSMANİYE", 0.555, 0.855], ["HATAY", 0.545, 0.975], ["GAZİANTEP", 0.605, 0.875],
-        ["KİLİS", 0.592, 0.945], ["KAHRAMANMARAŞ", 0.578, 0.735], ["ADIYAMAN", 0.652, 0.765],
-        ["MALATYA", 0.652, 0.665], ["ELAZIĞ", 0.715, 0.625], ["TUNCELİ", 0.715, 0.535],
-        ["ERZİNCAN", 0.715, 0.455], ["GÜMÜŞHANE", 0.705, 0.345], ["BAYBURT", 0.755, 0.370],
-        ["TRABZON", 0.725, 0.285], ["GİRESUN", 0.665, 0.280], ["ORDU", 0.615, 0.295],
-        ["RİZE", 0.775, 0.265], ["ARTVİN", 0.835, 0.215], ["ARDAHAN", 0.895, 0.140],
-        ["KARS", 0.895, 0.315], ["AĞRI", 0.895, 0.435], ["IĞDIR", 0.945, 0.375],
-        ["ERZURUM", 0.815, 0.420], ["BİNGÖL", 0.775, 0.535], ["MUŞ", 0.825, 0.545],
-        ["BİTLİS", 0.855, 0.625], ["DİYARBAKIR", 0.765, 0.680], ["BATMAN", 0.822, 0.685],
-        ["SİİRT", 0.875, 0.715], ["ŞIRNAK", 0.875, 0.790], ["HAKKARİ", 0.955, 0.780],
-        ["MARDİN", 0.795, 0.805], ["ŞANLIURFA", 0.695, 0.835], ["VAN", 0.925, 0.610]
+      // 81 il sınır poligonları (viewBox 800x330) ve etiket koordinatları
+      const TR_PROVINCE_POLYS = [
+        ["EDİRNE", "M 68.0,67.7 L 64.6,73.1 L 35.8,40.3 L 65.9,35.7 Z", 53.4, 45.6],
+        ["KIRKLARELİ", "M 65.9,35.7 L 94.5,31.4 L 118.8,45.2 L 118.7,45.4 L 68.0,67.7 Z", 84.5, 42.5],
+        ["TEKİRDAĞ", "M 68.0,67.7 L 118.7,45.4 L 120.2,87.7 L 90.6,102.6 L 64.6,73.1 Z", 92.0, 74.0],
+        ["İSTANBUL", "M 118.7,45.4 L 118.8,45.2 L 157.2,67.0 L 144.6,75.3 L 120.2,87.7 Z", 136.0, 66.0],
+        ["ÇANAKKALE", "M 80.5,112.0 L 70.3,146.2 L 62.4,152.2 L 48.8,158.7 L 35.8,124.9 L 78.8,109.4 Z", 56.5, 128.0],
+        ["BALIKESİR", "M 70.3,146.2 L 80.5,112.0 L 118.9,99.9 L 139.3,150.7 L 126.4,173.8 Z", 104.5, 136.0],
+        ["BURSA", "M 139.3,150.7 L 118.9,99.9 L 120.5,96.2 L 141.0,94.0 L 169.9,109.1 L 168.9,130.3 L 157.3,145.9 Z", 146.5, 122.0],
+        ["YALOVA", "M 174.7,101.5 L 169.9,109.1 L 141.0,94.0 L 169.6,69.9 Z", 160.5, 93.0],
+        ["KOCAELİ", "M 170.8,65.0 L 195.7,59.8 L 194.3,99.3 L 174.7,101.5 L 169.6,69.9 Z", 184.0, 84.0],
+        ["SAKARYA", "M 221.3,106.8 L 206.5,108.9 L 194.3,99.3 L 195.7,59.8 L 216.0,55.6 Z", 206.0, 86.0],
+        ["DÜZCE", "M 236.0,116.8 L 221.3,106.8 L 216.0,55.6 L 231.7,52.4 L 246.2,69.4 Z", 231.0, 85.0],
+        ["ZONGULDAK", "M 276.9,78.1 L 246.2,69.4 L 231.7,52.4 L 247.2,49.2 L 267.3,45.4 Z", 253.0, 61.0],
+        ["BARTIN", "M 305.7,69.8 L 296.0,83.6 L 286.5,86.9 L 276.9,78.1 L 267.3,45.4 L 310.5,37.2 Z", 288.0, 62.0],
+        ["KARABÜK", "M 305.7,69.8 L 323.0,66.5 L 326.0,85.0 L 296.0,83.6 Z", 311.0, 75.5],
+        ["KASTAMONU", "M 369.9,60.7 L 356.8,81.5 L 326.0,85.0 L 323.0,66.5 L 310.5,37.2 L 356.9,28.4 Z", 342.0, 56.0],
+        ["SİNOP", "M 396.7,64.8 L 369.9,60.7 L 356.9,28.4 L 364.8,26.9 L 417.6,38.9 L 406.5,59.3 Z", 388.0, 44.0],
+        ["ÇANKIRI", "M 314.9,108.2 L 296.0,83.6 L 326.0,85.0 L 356.8,81.5 L 355.9,107.0 L 351.7,114.4 Z", 332.0, 96.0],
+        ["BOLU", "M 276.9,78.1 L 286.5,86.9 L 255.4,141.8 L 236.0,116.8 L 246.2,69.4 Z", 258.0, 102.0],
+        ["ANKARA", "M 255.4,141.8 L 286.5,86.9 L 296.0,83.6 L 314.9,108.2 L 308.2,171.3 L 307.1,172.2 L 260.8,163.0 L 256.0,152.4 Z", 288.0, 134.0],
+        ["ESKİŞEHİR", "M 206.5,108.9 L 221.3,106.8 L 236.0,116.8 L 255.4,141.8 L 256.0,152.4 L 206.8,153.5 L 193.6,130.3 Z", 224.0, 132.0],
+        ["BİLECİK", "M 169.9,109.1 L 174.7,101.5 L 194.3,99.3 L 206.5,108.9 L 193.6,130.3 L 168.9,130.3 Z", 187.7, 114.2],
+        ["KÜTAHYA", "M 168.9,130.3 L 193.6,130.3 L 206.8,153.5 L 187.2,172.1 L 157.3,145.9 Z", 183.0, 149.0],
+        ["MANİSA", "M 91.1,202.2 L 62.4,152.2 L 70.3,146.2 L 126.4,173.8 L 126.6,180.4 Z", 94.0, 174.0],
+        ["İZMİR", "M 62.4,152.2 L 91.1,202.2 L 73.3,227.1 L 63.2,196.2 L 48.8,158.7 Z", 71.0, 190.0],
+        ["AYDIN", "M 128.2,217.4 L 83.7,258.5 L 73.3,227.1 L 91.1,202.2 L 126.6,180.4 L 129.7,187.1 Z", 102.0, 217.0],
+        ["MUĞLA", "M 128.2,217.4 L 167.7,274.1 L 167.2,278.6 L 157.2,276.4 L 86.7,267.5 L 83.7,258.5 Z", 124.3, 252.0],
+        ["DENİZLİ", "M 176.8,206.7 L 174.5,259.9 L 167.7,274.1 L 128.2,217.4 L 129.7,187.1 Z", 152.5, 224.0],
+        ["UŞAK", "M 187.2,172.1 L 188.4,194.6 L 176.8,206.7 L 129.7,187.1 L 126.6,180.4 L 126.4,173.8 L 139.3,150.7 L 157.3,145.9 Z", 158.0, 178.0],
+        ["AFYONKARAHİSAR", "M 206.8,153.5 L 256.0,152.4 L 260.8,163.0 L 247.0,197.8 L 201.9,198.3 L 188.4,194.6 L 187.2,172.1 Z", 222.0, 175.0],
+        ["ISPARTA", "M 248.7,231.9 L 207.6,240.6 L 201.9,198.3 L 247.0,197.8 Z", 225.0, 219.0],
+        ["BURDUR", "M 201.9,198.3 L 207.6,240.6 L 174.5,259.9 L 176.8,206.7 L 188.4,194.6 Z", 192.0, 224.0],
+        ["ANTALYA", "M 167.7,274.1 L 174.5,259.9 L 207.6,240.6 L 248.7,231.9 L 267.2,270.5 L 269.4,292.6 L 215.9,289.7 L 167.2,278.6 Z", 220.0, 265.0],
+        ["KARAMAN", "M 267.2,270.5 L 317.8,209.7 L 343.9,230.0 L 346.7,235.8 L 333.8,291.9 L 298.2,294.2 L 269.4,292.6 Z", 312.0, 256.0],
+        ["KONYA", "M 307.1,172.2 L 317.8,209.7 L 267.2,270.5 L 248.7,231.9 L 247.0,197.8 L 260.8,163.0 Z", 282.0, 215.0],
+        ["AKSARAY", "M 317.8,209.7 L 307.1,172.2 L 308.2,171.3 L 313.8,169.0 L 356.3,177.1 L 362.4,195.9 L 343.9,230.0 Z", 338.0, 195.0],
+        ["KIRŞEHİR", "M 313.8,169.0 L 351.4,129.3 L 374.9,155.2 L 356.3,177.1 Z", 346.0, 155.0],
+        ["KIRIKKALE", "M 314.9,108.2 L 351.7,114.4 L 351.4,129.3 L 313.8,169.0 L 308.2,171.3 Z", 328.0, 134.0],
+        ["YOZGAT", "M 351.4,129.3 L 351.7,114.4 L 355.9,107.0 L 401.9,117.1 L 415.0,135.3 L 385.1,156.2 L 374.9,155.2 Z", 382.0, 132.0],
+        ["ÇORUM", "M 356.8,81.5 L 369.9,60.7 L 396.7,64.8 L 401.9,117.1 L 355.9,107.0 Z", 379.0, 91.0],
+        ["AMASYA", "M 415.8,135.5 L 415.0,135.3 L 401.9,117.1 L 396.7,64.8 L 406.5,59.3 L 436.4,85.9 Z", 416.0, 96.0],
+        ["SAMSUN", "M 465.3,78.6 L 436.4,85.9 L 406.5,59.3 L 417.6,38.9 L 443.1,44.7 L 470.1,50.9 Z", 438.0, 61.0],
+        ["TOKAT", "M 474.6,99.7 L 427.6,144.5 L 415.8,135.5 L 436.4,85.9 L 465.3,78.6 Z", 446.0, 110.0],
+        ["SİVAS", "M 472.8,180.4 L 447.8,179.3 L 427.6,144.5 L 474.6,99.7 L 501.9,121.4 L 511.8,134.7 L 511.8,138.6 Z", 472.0, 142.0],
+        ["NEVŞEHİR", "M 356.3,177.1 L 374.9,155.2 L 385.1,156.2 L 390.3,197.3 L 362.4,195.9 Z", 373.0, 179.0],
+        ["NİĞDE", "M 362.4,195.9 L 390.3,197.3 L 406.0,216.2 L 378.3,237.0 L 346.7,235.8 L 343.9,230.0 Z", 375.0, 215.0],
+        ["KAYSERİ", "M 390.3,197.3 L 385.1,156.2 L 415.0,135.3 L 415.8,135.5 L 427.6,144.5 L 447.8,179.3 L 426.7,209.5 L 412.7,216.9 L 406.0,216.2 Z", 412.0, 178.0],
+        ["MERSİN", "M 346.7,235.8 L 378.3,237.0 L 392.7,295.6 L 368.7,289.7 L 333.8,291.9 Z", 366.0, 267.0],
+        ["ADANA", "M 378.3,237.0 L 406.0,216.2 L 412.7,216.9 L 416.1,268.5 L 393.4,295.7 L 392.7,295.6 Z", 397.0, 254.0],
+        ["OSMANİYE", "M 426.7,209.5 L 453.4,250.0 L 448.0,265.4 L 435.2,263.0 L 433.0,270.5 L 416.1,268.5 L 412.7,216.9 Z", 433.3, 248.0],
+        ["HATAY", "M 433.0,270.5 L 423.5,303.1 L 393.4,295.7 L 416.1,268.5 Z", 417.0, 286.0],
+        ["GAZİANTEP", "M 460.1,248.3 L 486.1,222.2 L 505.3,250.6 L 506.3,270.1 L 487.5,271.5 Z", 484.0, 252.0],
+        ["KİLİS", "M 460.1,248.3 L 487.5,271.5 L 482.2,271.9 L 448.0,265.4 L 453.4,250.0 Z", 468.0, 263.0],
+        ["KAHRAMANMARAŞ", "M 447.8,179.3 L 472.8,180.4 L 483.9,203.6 L 486.1,222.2 L 460.1,248.3 L 453.4,250.0 L 426.7,209.5 Z", 458.0, 215.0],
+        ["ADIYAMAN", "M 539.8,210.1 L 543.1,214.0 L 505.3,250.6 L 486.1,222.2 L 483.9,203.6 Z", 514.0, 224.0],
+        ["MALATYA", "M 539.8,210.1 L 483.9,203.6 L 472.8,180.4 L 511.8,138.6 L 519.2,145.5 Z", 512.0, 185.0],
+        ["ELAZIĞ", "M 531.6,149.0 L 576.0,186.9 L 555.6,218.0 L 543.1,214.0 L 539.8,210.1 L 519.2,145.5 Z", 549.0, 184.0],
+        ["TUNCELİ", "M 585.8,143.2 L 576.6,186.5 L 576.0,186.9 L 531.6,149.0 Z", 561.0, 165.0],
+        ["ERZİNCAN", "M 511.8,138.6 L 511.8,134.7 L 528.9,116.3 L 571.9,115.6 L 587.4,141.2 L 585.8,143.2 L 531.6,149.0 L 519.2,145.5 Z", 552.0, 132.0],
+        ["GÜMÜŞHANE", "M 576.9,94.2 L 571.9,115.6 L 528.9,116.3 L 543.1,77.1 Z", 554.0, 98.0],
+        ["BAYBURT", "M 571.9,115.6 L 576.9,94.2 L 585.1,87.7 L 614.5,100.5 L 603.2,137.7 L 587.4,141.2 Z", 590.0, 112.0],
+        ["TRABZON", "M 585.1,87.7 L 576.9,94.2 L 543.1,77.1 L 542.5,67.3 L 560.6,71.5 L 584.6,64.9 Z", 566.0, 79.0],
+        ["GİRESUN", "M 543.1,77.1 L 528.9,116.3 L 511.8,134.7 L 501.9,121.4 L 509.4,59.8 L 542.5,67.3 Z", 524.0, 96.0],
+        ["ORDU", "M 501.9,121.4 L 474.6,99.7 L 465.3,78.6 L 470.1,50.9 L 509.4,59.8 Z", 488.0, 84.0],
+        ["RİZE", "M 628.0,90.2 L 614.5,100.5 L 585.1,87.7 L 584.6,64.9 L 624.1,54.2 Z", 605.0, 77.0],
+        ["ARTVİN", "M 666.1,107.1 L 665.5,108.5 L 628.0,90.2 L 624.1,54.2 L 642.8,49.2 L 669.7,54.3 Z", 648.0, 76.0],
+        ["ARDAHAN", "M 666.1,107.1 L 669.7,54.3 L 713.3,62.5 L 714.5,63.9 Z", 688.0, 74.0],
+        ["KARS", "M 716.5,114.4 L 666.3,111.1 L 665.5,108.5 L 666.1,107.1 L 714.5,63.9 L 734.3,86.4 Z", 701.0, 93.7],
+        ["AĞRI", "M 663.4,144.7 L 666.3,111.1 L 716.5,114.4 L 727.4,175.6 L 706.9,183.1 L 666.5,150.4 Z", 696.0, 144.0],
+        ["IĞDIR", "M 727.4,175.6 L 716.5,114.4 L 734.3,86.4 L 768.2,124.9 L 764.6,181.0 Z", 742.0, 134.0],
+        ["ERZURUM", "M 621.8,153.6 L 603.2,137.7 L 614.5,100.5 L 628.0,90.2 L 665.5,108.5 L 666.3,111.1 L 663.4,144.7 Z", 636.0, 124.0],
+        ["BİNGÖL", "M 617.1,189.0 L 607.5,195.9 L 576.6,186.5 L 585.8,143.2 L 587.4,141.2 L 603.2,137.7 L 621.8,153.6 Z", 599.8, 168.0],
+        ["MUŞ", "M 645.1,196.3 L 639.5,199.8 L 617.1,189.0 L 621.8,153.6 L 663.4,144.7 L 666.5,150.4 Z", 642.0, 174.0],
+        ["BİTLİS", "M 706.9,183.1 L 700.5,197.4 L 675.4,208.7 L 645.1,196.3 L 666.5,150.4 Z", 676.0, 184.0],
+        ["VAN", "M 706.9,183.1 L 727.4,175.6 L 764.6,181.0 L 760.3,249.6 L 702.5,255.9 L 700.5,197.4 Z", 732.0, 212.0],
+        ["DİYARBAKIR", "M 576.0,186.9 L 576.6,186.5 L 607.5,195.9 L 606.8,219.8 L 571.4,252.7 L 555.6,218.0 Z", 585.0, 215.0],
+        ["BATMAN", "M 642.1,248.0 L 606.8,219.8 L 607.5,195.9 L 617.1,189.0 L 639.5,199.8 Z", 622.0, 216.0],
+        ["SİİRT", "M 645.1,196.3 L 675.4,208.7 L 644.5,253.3 L 642.1,248.0 L 639.5,199.8 Z", 654.0, 222.0],
+        ["ŞIRNAK", "M 700.5,197.4 L 702.5,255.9 L 678.1,258.5 L 644.8,255.6 L 644.5,253.3 L 675.4,208.7 Z", 676.0, 238.0],
+        ["HAKKARİ", "M 702.5,255.9 L 760.3,249.6 L 758.0,275.0 L 705.0,275.0 Z", 732.0, 265.0],
+        ["MARDİN", "M 571.4,252.7 L 606.8,219.8 L 642.1,248.0 L 644.5,253.3 L 644.8,255.6 L 627.2,254.1 L 572.1,262.6 Z", 608.0, 243.0],
+        ["ŞANLIURFA", "M 505.3,250.6 L 543.1,214.0 L 555.6,218.0 L 571.4,252.7 L 572.1,262.6 L 541.0,267.5 L 506.3,270.1 Z", 536.0, 247.0]
       ];
 
       let allRecords = [];
@@ -562,13 +638,6 @@
       let ilMapWinners = {};
       let ilMapVotes = {};
       let ilMapParties = {};
-
-      const mapImg = new Image();
-      let mapImgLoaded = false;
-      let offCanvas = null;
-      let offCtx = null;
-      let regionMaskByCity = {};
-      let pixelCityMap = null;
       let hoveredCity = null;
 
       function trUpper(v) {
@@ -590,14 +659,19 @@
       function normalizeCityKey(name) {
         const s = trUpper(name);
         if (s === "AFYON") return "AFYONKARAHİSAR";
-        if (s === "K.MARAŞ" || s === "KAHRAMANMARAŞ") return "KAHRAMANMARAŞ";
+        if (s === "K.MARAŞ" || s === "K. MARAŞ" || s === "KAHRAMANMARAŞ") return "KAHRAMANMARAŞ";
         return s;
       }
 
       function mapToCanonicalParty(rawLabel) {
         const u = trUpper(rawLabel);
         if (!u) return "DİĞER";
-        if (u.indexOf("AK PART") !== -1 || u.indexOf("ADALET VE KALKINMA") !== -1 || u === "AKP") {
+        if (
+          u === "AP" ||
+          u.indexOf("AK PART") !== -1 ||
+          u.indexOf("ADALET VE KALKINMA") !== -1 ||
+          u === "AKP"
+        ) {
           return "AK PARTİ";
         }
         if (u.indexOf("MHP") !== -1 || u.indexOf("MİLLİYETÇİ HAREKET") !== -1) {
@@ -606,14 +680,15 @@
         if (u.indexOf("CHP") !== -1 || u.indexOf("CUMHURİYET HALK") !== -1) {
           return "CHP";
         }
-        if (u.indexOf("İYİ PART") !== -1 || u.indexOf("IYI PART") !== -1) {
+        if (u.indexOf("İYİ PART") !== -1 || u.indexOf("IYI PART") !== -1 || u === "İP" || u === "IP") {
           return "İYİ PARTİ";
         }
         if (
           u.indexOf("DEM PART") !== -1 ||
           u.indexOf("YEŞİL SOL") !== -1 ||
           u.indexOf("YESIL SOL") !== -1 ||
-          u.indexOf("HDP") !== -1
+          u.indexOf("HDP") !== -1 ||
+          u.indexOf("YSP") !== -1
         ) {
           return "DEM PARTİ";
         }
@@ -633,27 +708,42 @@
         return dynamicPartyColors[canon];
       }
 
-      function hexToRgb(hex) {
-        const c = (hex || "#9ea4ab").replace("#", "");
-        return [
-          parseInt(c.slice(0, 2), 16) || 158,
-          parseInt(c.slice(2, 4), 16) || 164,
-          parseInt(c.slice(4, 6), 16) || 171
-        ];
-      }
-
       function isLightBg(hex) {
-        const [r, g, b] = hexToRgb(hex);
+        const c = (hex || "").replace("#", "");
+        if (c.length !== 6) return true;
+        const r = parseInt(c.slice(0, 2), 16);
+        const g = parseInt(c.slice(2, 4), 16);
+        const b = parseInt(c.slice(4, 6), 16);
         const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
         return lum > 0.62;
       }
 
+      // Ondalıklı oy değerlerini virgülden sonraki kısma göre en yakın tam sayıya yuvarlar
+      // Örn: "1,01111111111111" -> 1.01111111111111 -> 1
+      function parseRoundedVote(v) {
+        if (typeof v === "number") {
+          return isFinite(v) ? Math.round(v) : 0;
+        }
+        if (v === null || v === undefined) return 0;
+        const raw = String(v).trim();
+        if (!raw) return 0;
+
+        let norm = raw.replace(/\s+/g, "");
+        if (norm.indexOf(",") !== -1) {
+          norm = norm.replace(/\./g, "").replace(",", ".");
+        } else {
+          const parts = norm.split(".");
+          if (parts.length > 1 && parts.slice(1).every(function (p) { return p.length === 3; })) {
+            norm = parts.join("");
+          }
+        }
+
+        const n = parseFloat(norm);
+        return isFinite(n) ? Math.round(n) : 0;
+      }
+
       function parseNum(v) {
-        if (typeof v === "number") return isFinite(v) ? v : 0;
-        if (!v) return 0;
-        const clean = String(v).trim().replace(/\s+/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
-        const n = parseFloat(clean);
-        return isFinite(n) ? n : 0;
+        return parseRoundedVote(v);
       }
 
       function fmtInt(n) {
@@ -661,11 +751,7 @@
       }
 
       function fmtVote(n) {
-        const num = Number(n) || 0;
-        if (Math.abs(num - Math.round(num)) < 0.005) {
-          return Math.round(num).toLocaleString("tr-TR");
-        }
-        return num.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return Math.round(Number(n) || 0).toLocaleString("tr-TR");
       }
 
       function fmtPct(val, denom) {
@@ -685,195 +771,18 @@
         return winText || utfText || "";
       }
 
-      function buildCityMasksFromImage() {
-        if (!mapImgLoaded || !mapImg.naturalWidth || !mapImg.naturalHeight) return;
-
-        const w = mapImg.naturalWidth;
-        const h = mapImg.naturalHeight;
-        offCanvas = document.createElement("canvas");
-        offCanvas.width = w;
-        offCanvas.height = h;
-        offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
-        offCtx.drawImage(mapImg, 0, 0, w, h);
-
-        const imgData = offCtx.getImageData(0, 0, w, h);
-        const data = imgData.data;
-
-        // Sınır duvarı maskesi (koyu çizgiler)
-        const isWall = new Uint8Array(w * h);
-        for (let i = 0; i < w * h; i++) {
-          const r = data[i * 4];
-          const g = data[i * 4 + 1];
-          const b = data[i * 4 + 2];
-          if (r < 145 && g < 145 && b < 145) {
-            isWall[i] = 1;
-          }
-        }
-
-        // Sınır çizgilerini 1 piksel kalınlaştırarak komşu illere taşmayı engelle
-        const wallDilated = new Uint8Array(isWall);
-        for (let y = 1; y < h - 1; y++) {
-          for (let x = 1; x < w - 1; x++) {
-            const idx = y * w + x;
-            if (isWall[idx]) {
-              wallDilated[idx - 1] = 1;
-              wallDilated[idx + 1] = 1;
-              wallDilated[idx - w] = 1;
-              wallDilated[idx + w] = 1;
-            }
-          }
-        }
-
-        const visited = new Uint8Array(w * h);
-        pixelCityMap = new Int16Array(w * h).fill(-1);
-        regionMaskByCity = {};
-
-        for (let cIdx = 0; cIdx < CITY_ANCHORS.length; cIdx++) {
-          const cityKey = normalizeCityKey(CITY_ANCHORS[cIdx][0]);
-          const ax = Math.min(w - 2, Math.max(1, Math.round(CITY_ANCHORS[cIdx][1] * w)));
-          const ay = Math.min(h - 2, Math.max(1, Math.round(CITY_ANCHORS[cIdx][2] * h)));
-
-          // Anchor çevresinde duvar olmayan en yakın pikseli bul
-          let startIdx = -1;
-          const radii = [0, 3, 6, 10, 15, 22];
-          for (let rStep = 0; rStep < radii.length && startIdx === -1; rStep++) {
-            const rad = radii[rStep];
-            for (let dy = -rad; dy <= rad && startIdx === -1; dy++) {
-              for (let dx = -rad; dx <= rad && startIdx === -1; dx++) {
-                const sx = ax + dx;
-                const sy = ay + dy;
-                if (sx <= 0 || sx >= w - 1 || sy <= 0 || sy >= h - 1) continue;
-                const sIdx = sy * w + sx;
-                if (!wallDilated[sIdx] && !visited[sIdx]) {
-                  startIdx = sIdx;
-                }
-              }
-            }
-          }
-
-          if (startIdx === -1) continue;
-
-          const queue = new Int32Array(w * h);
-          let qHead = 0, qTail = 0;
-          const compPixels = [];
-
-          visited[startIdx] = 1;
-          queue[qTail++] = startIdx;
-
-          while (qHead < qTail) {
-            const curr = queue[qHead++];
-            compPixels.push(curr);
-            const cx = curr % w;
-            const cy = (curr - cx) / w;
-
-            if (cx > 0) {
-              const n1 = curr - 1;
-              if (!visited[n1] && !wallDilated[n1]) { visited[n1] = 1; queue[qTail++] = n1; }
-            }
-            if (cx < w - 1) {
-              const n2 = curr + 1;
-              if (!visited[n2] && !wallDilated[n2]) { visited[n2] = 1; queue[qTail++] = n2; }
-            }
-            if (cy > 0) {
-              const n3 = curr - w;
-              if (!visited[n3] && !wallDilated[n3]) { visited[n3] = 1; queue[qTail++] = n3; }
-            }
-            if (cy < h - 1) {
-              const n4 = curr + w;
-              if (!visited[n4] && !wallDilated[n4]) { visited[n4] = 1; queue[qTail++] = n4; }
-            }
-          }
-
-          // Çok büyük dış arka plan bileşenini alma
-          if (compPixels.length > 0 && compPixels.length < w * h * 0.25) {
-            regionMaskByCity[cityKey] = compPixels;
-            for (let p = 0; p < compPixels.length; p++) {
-              pixelCityMap[compPixels[p]] = cIdx;
-            }
-          }
-        }
-      }
-
-      function drawColoredMap() {
-        if (!mapImgLoaded || !offCanvas) return;
-
-        const w = offCanvas.width;
-        const h = offCanvas.height;
-
-        canvas.width = w;
-        canvas.height = h;
-
-        const tempCanvas = document.createElement("canvas");
-        tempCanvas.width = w;
-        tempCanvas.height = h;
-        const tCtx = tempCanvas.getContext("2d");
-        tCtx.drawImage(mapImg, 0, 0, w, h);
-        const imgData = tCtx.getImageData(0, 0, w, h);
-        const d = imgData.data;
-
-        for (let cIdx = 0; cIdx < CITY_ANCHORS.length; cIdx++) {
-          const cityKey = normalizeCityKey(CITY_ANCHORS[cIdx][0]);
-          const pixels = regionMaskByCity[cityKey];
-          if (!pixels || !pixels.length) continue;
-
-          const winner = ilMapWinners[cityKey];
-          const hex = winner ? getColorForLabel(winner) : PARTY_COLORS["DİĞER"];
-          const [pr, pg, pb] = hexToRgb(hex);
-          const isHover = hoveredCity === cityKey;
-
-          // Sınır içindeki açık/renkli pikselleri birinci partinin rengiyle boya; koyu sınır ve yazıları koru
-          const alpha = isHover ? 0.88 : 0.72;
-          for (let i = 0; i < pixels.length; i++) {
-            const pIdx = pixels[i];
-            const base = pIdx * 4;
-            const r = d[base];
-            const g = d[base + 1];
-            const b = d[base + 2];
-
-            if (r > 145 || g > 145 || b > 145) {
-              d[base] = Math.round(r * (1 - alpha) + pr * alpha);
-              d[base + 1] = Math.round(g * (1 - alpha) + pg * alpha);
-              d[base + 2] = Math.round(b * (1 - alpha) + pb * alpha);
-            }
-          }
-        }
-
-        tCtx.putImageData(imgData, 0, 0);
-        ctx.clearRect(0, 0, w, h);
-        ctx.drawImage(tempCanvas, 0, 0, w, h);
-      }
-
-      function getCityAtEvent(ev) {
-        if (!mapImgLoaded || !pixelCityMap || !offCanvas) return null;
-        const rect = canvas.getBoundingClientRect();
-        if (!rect.width || !rect.height) return null;
-
-        const natW = offCanvas.width;
-        const natH = offCanvas.height;
-        const scale = Math.min(rect.width / natW, rect.height / natH);
-        const drawW = natW * scale;
-        const drawH = natH * scale;
-        const offsetX = (rect.width - drawW) / 2;
-        const offsetY = (rect.height - drawH) / 2;
-
-        const px = Math.floor((ev.clientX - rect.left - offsetX) / scale);
-        const py = Math.floor((ev.clientY - rect.top - offsetY) / scale);
-
-        if (px < 0 || px >= natW || py < 0 || py >= natH) return null;
-        const cIdx = pixelCityMap[py * natW + px];
-        if (cIdx < 0 || cIdx >= CITY_ANCHORS.length) return null;
-        return normalizeCityKey(CITY_ANCHORS[cIdx][0]);
-      }
-
       function buildPopupHtml(cityKey) {
         const displayCity = toTitleCaseTr(cityKey);
-        const validVotes = ilMapVotes[cityKey] || 0;
+        const validVotes = Math.round(ilMapVotes[cityKey] || 0);
         const pMap = ilMapParties[cityKey] || {};
-        const sorted = Object.entries(pMap).sort((a, b) => b[1] - a[1]);
-        const denom = validVotes > 0 ? validVotes : (sorted.reduce((acc, x) => acc + x[1], 0) || 1);
+        const sorted = Object.entries(pMap)
+          .map(function (item) { return [item[0], Math.round(item[1] || 0)]; })
+          .sort(function (a, b) { return b[1] - a[1]; });
+
+        const denom = validVotes > 0 ? validVotes : (sorted.reduce(function (acc, x) { return acc + x[1]; }, 0) || 1);
 
         const top5 = sorted.slice(0, 5);
-        const restSum = sorted.slice(5).reduce((acc, x) => acc + x[1], 0);
+        const restSum = sorted.slice(5).reduce(function (acc, x) { return acc + x[1]; }, 0);
 
         const rowsHtml = top5.map(function (item) {
           return (
@@ -917,58 +826,73 @@
         popupEl.style.top = top + "px";
       }
 
-      canvas.addEventListener("mousemove", function (ev) {
-        const cityKey = getCityAtEvent(ev);
-        if (!cityKey) {
-          if (hoveredCity !== null) {
+      function renderTrSvgMap() {
+        if (!provincesLayer) return;
+
+        let html = "";
+        for (let i = 0; i < TR_PROVINCE_POLYS.length; i++) {
+          const item = TR_PROVINCE_POLYS[i];
+          const cityKey = normalizeCityKey(item[0]);
+          const dPath = item[1];
+          const cx = item[2];
+          const cy = item[3];
+
+          const winner = ilMapWinners[cityKey];
+          const fill = winner ? getColorForLabel(winner) : PARTY_COLORS["DİĞER"];
+          const isHover = hoveredCity === cityKey;
+          const labelText = toTitleCaseTr(cityKey);
+
+          html +=
+            '<g class="map-city-group" data-city="' + cityKey + '">' +
+              '<path class="province-poly' + (isHover ? " is-hovered" : "") + '" d="' + dPath + '" fill="' + fill + '" fill-opacity="' + (isHover ? "1" : "0.86") + '" />' +
+              '<text class="province-label" x="' + cx + '" y="' + cy + '">' + labelText + "</text>" +
+            "</g>";
+        }
+
+        provincesLayer.innerHTML = html;
+
+        provincesLayer.querySelectorAll(".map-city-group").forEach(function (grp) {
+          const cityKey = grp.getAttribute("data-city");
+
+          grp.addEventListener("mouseenter", function (ev) {
+            hoveredCity = cityKey;
+            renderTrSvgMap();
+            popupEl.innerHTML = buildPopupHtml(cityKey);
+            popupEl.style.display = "block";
+            positionPopup(ev);
+          });
+
+          grp.addEventListener("mousemove", function (ev) {
+            if (popupEl.style.display === "block") {
+              positionPopup(ev);
+            }
+          });
+
+          grp.addEventListener("mouseleave", function () {
             hoveredCity = null;
-            drawColoredMap();
-          }
-          popupEl.style.display = "none";
-          return;
-        }
+            popupEl.style.display = "none";
+            renderTrSvgMap();
+          });
 
-        if (hoveredCity !== cityKey) {
-          hoveredCity = cityKey;
-          drawColoredMap();
-        }
-        popupEl.innerHTML = buildPopupHtml(cityKey);
-        popupEl.style.display = "block";
-        positionPopup(ev);
-      });
-
-      canvas.addEventListener("mouseleave", function () {
-        hoveredCity = null;
-        popupEl.style.display = "none";
-        drawColoredMap();
-      });
-
-      canvas.addEventListener("click", function (ev) {
-        const cityKey = getCityAtEvent(ev);
-        if (!cityKey) return;
-        popupEl.style.display = "none";
-        const ilSelect = document.getElementById("ilSelect");
-        for (let i = 0; i < ilSelect.options.length; i++) {
-          if (normalizeCityKey(ilSelect.options[i].value) === cityKey) {
-            ilSelect.value = ilSelect.options[i].value;
-            updateIlceSelect();
-            render();
-            break;
-          }
-        }
-      });
-
-      mapImg.onload = function () {
-        mapImgLoaded = true;
-        buildCityMasksFromImage();
-        drawColoredMap();
-      };
-      mapImg.src = MAP_IMAGE_SRC;
+          grp.addEventListener("click", function () {
+            popupEl.style.display = "none";
+            const ilSelect = document.getElementById("ilSelect");
+            for (let i = 0; i < ilSelect.options.length; i++) {
+              if (normalizeCityKey(ilSelect.options[i].value) === cityKey) {
+                ilSelect.value = ilSelect.options[i].value;
+                updateIlceSelect();
+                render();
+                break;
+              }
+            }
+          });
+        });
+      }
 
       function findPartyStartIdx(headers) {
         for (let i = 0; i < headers.length; i++) {
           const u = trUpper(headers[i]);
-          if (u === "AK PARTİ" || u === "AK PARTI" || u === "CHP" || u === "MHP") {
+          if (u === "AP" || u === "AK PARTİ" || u === "AK PARTI" || u === "CHP" || u === "MHP") {
             return i;
           }
         }
@@ -1001,7 +925,9 @@
             return { rows: [], headers: [], parties: [], error: sourceLabel + ": Satır yok" };
           }
 
-          const headers = (matrix[0] || []).map((h, idx) => String(h || "Sütun " + (idx + 1)).trim());
+          const headers = (matrix[0] || []).map(function (h, idx) {
+            return String(h || "Sütun " + (idx + 1)).trim();
+          });
           const partyStart = findPartyStartIdx(headers);
           const parties = headers.slice(partyStart).filter(Boolean);
 
@@ -1045,15 +971,15 @@
             for (let c = partyStart; c < headers.length; c++) {
               const pName = headers[c];
               if (!pName) continue;
-              const v = parseNum(r[c]);
+              const v = parseRoundedVote(r[c]);
               partyVotes[pName] = v;
               partySum += v;
             }
 
-            const sandik = parseNum(r[8]);
-            const kayitli = parseNum(r[9]);
-            const kullanilan = parseNum(r[10]);
-            const gecerli = parseNum(r[11]) || partySum;
+            const sandik = parseRoundedVote(r[8]);
+            const kayitli = parseRoundedVote(r[9]);
+            const kullanilan = parseRoundedVote(r[10]);
+            const gecerli = parseRoundedVote(r[11]) || partySum;
 
             rows.push({
               id: sourceLabel + "#" + i,
@@ -1085,10 +1011,10 @@
           const il = allRecords[i].il;
           if (il) ilMap[il] = 1;
         }
-        const iller = Object.keys(ilMap).sort((a, b) => a.localeCompare(b, "tr"));
+        const iller = Object.keys(ilMap).sort(function (a, b) { return a.localeCompare(b, "tr"); });
         const sel = document.getElementById("ilSelect");
         sel.innerHTML = '<option value="ALL">Tüm Türkiye (' + iller.length + ' İl)</option>' +
-          iller.map(il => '<option value="' + il.replace(/"/g, "&quot;") + '">' + il + '</option>').join("");
+          iller.map(function (il) { return '<option value="' + il.replace(/"/g, "&quot;") + '">' + il + '</option>'; }).join("");
       }
 
       function populateStatuSelect() {
@@ -1097,10 +1023,10 @@
           const st = allRecords[i].statu;
           if (st) stMap[st] = 1;
         }
-        const list = Object.keys(stMap).sort((a, b) => a.localeCompare(b, "tr"));
+        const list = Object.keys(stMap).sort(function (a, b) { return a.localeCompare(b, "tr"); });
         const sel = document.getElementById("statuSelect");
         sel.innerHTML = '<option value="ALL">Tüm Statüler</option>' +
-          list.map(s => '<option value="' + s.replace(/"/g, "&quot;") + '">' + s + '</option>').join("");
+          list.map(function (s) { return '<option value="' + s.replace(/"/g, "&quot;") + '">' + s + '</option>'; }).join("");
       }
 
       function updateIlceSelect() {
@@ -1123,10 +1049,10 @@
           if (r.il === ilVal && r.ilce) ilceMap[r.ilce] = 1;
         }
 
-        const ilceler = Object.keys(ilceMap).sort((a, b) => a.localeCompare(b, "tr"));
+        const ilceler = Object.keys(ilceMap).sort(function (a, b) { return a.localeCompare(b, "tr"); });
         ilceSel.disabled = false;
         ilceSel.innerHTML = '<option value="ALL">İlçe Seçin (' + ilceler.length + ' İlçe)</option>' +
-          ilceler.map(i => '<option value="' + i.replace(/"/g, "&quot;") + '">' + i + '</option>').join("");
+          ilceler.map(function (i) { return '<option value="' + i.replace(/"/g, "&quot;") + '">' + i + '</option>'; }).join("");
       }
 
       function updateMahalleSelect() {
@@ -1148,10 +1074,10 @@
           }
         }
 
-        const mahalleler = Object.keys(mahMap).sort((a, b) => a.localeCompare(b, "tr"));
+        const mahalleler = Object.keys(mahMap).sort(function (a, b) { return a.localeCompare(b, "tr"); });
         mahSel.disabled = false;
         mahSel.innerHTML = '<option value="ALL">İlçe Satırı (Tüm Birimler: ' + mahalleler.length + ')</option>' +
-          mahalleler.map(m => '<option value="' + m.replace(/"/g, "&quot;") + '">' + m + '</option>').join("");
+          mahalleler.map(function (m) { return '<option value="' + m.replace(/"/g, "&quot;") + '">' + m + '</option>'; }).join("");
       }
 
       function buildIlMapSummary(ds) {
@@ -1171,19 +1097,19 @@
           seenProv[uniqKey] = true;
 
           const cityKey = normalizeCityKey(r.il);
-          ilMapVotes[cityKey] = (ilMapVotes[cityKey] || 0) + r.gecerli;
+          ilMapVotes[cityKey] = Math.round((ilMapVotes[cityKey] || 0) + r.gecerli);
           if (!perIlParty[cityKey]) perIlParty[cityKey] = {};
 
           const pKeys = Object.keys(r.partyVotes);
           for (let k = 0; k < pKeys.length; k++) {
             const pName = pKeys[k];
-            perIlParty[cityKey][pName] = (perIlParty[cityKey][pName] || 0) + r.partyVotes[pName];
+            perIlParty[cityKey][pName] = Math.round((perIlParty[cityKey][pName] || 0) + r.partyVotes[pName]);
           }
         }
 
         Object.keys(perIlParty).forEach(function (cityKey) {
           ilMapParties[cityKey] = perIlParty[cityKey];
-          const sorted = Object.entries(perIlParty[cityKey]).sort((a, b) => b[1] - a[1]);
+          const sorted = Object.entries(perIlParty[cityKey]).sort(function (a, b) { return b[1] - a[1]; });
           if (sorted[0] && sorted[0][1] > 0) {
             ilMapWinners[cityKey] = sorted[0][0];
           }
@@ -1224,7 +1150,7 @@
               partyVotes: r.partyVotes
             });
           }
-          matrixRows.sort((a, b) => a.label.localeCompare(b.label, "tr"));
+          matrixRows.sort(function (a, b) { return a.label.localeCompare(b.label, "tr"); });
         } else if (ilceF === "ALL") {
           mTitle.textContent = ilF + " — İlçe Bazlı Seçim Sonuçları (%)";
           mSub.textContent = "İlçe satırına tıklayarak o ilçeyi seçin";
@@ -1245,7 +1171,7 @@
               partyVotes: r.partyVotes
             });
           }
-          matrixRows.sort((a, b) => a.label.localeCompare(b.label, "tr"));
+          matrixRows.sort(function (a, b) { return a.label.localeCompare(b.label, "tr"); });
         } else {
           mTitle.textContent = ilF + " / " + ilceF + " — Mahalle / Köy / Birim (%)";
           mSub.textContent = "Birim satırına tıklayarak sağ panelde görün";
@@ -1272,7 +1198,7 @@
         thead.innerHTML =
           "<tr>" +
             '<th class="col-name">' + firstColLabel + "</th>" +
-            cols.map(p => "<th>" + p + "</th>").join("") +
+            cols.map(function (p) { return "<th>" + p + "</th>"; }).join("") +
           "</tr>";
 
         if (!matrixRows.length) {
@@ -1284,16 +1210,16 @@
           let bestParty = "";
           let bestVal = -1;
           for (let c = 0; c < cols.length; c++) {
-            const v = row.partyVotes[cols[c]] || 0;
+            const v = Math.round(row.partyVotes[cols[c]] || 0);
             if (v > bestVal) {
               bestVal = v;
               bestParty = cols[c];
             }
           }
-          const denom = row.gecerli > 0 ? row.gecerli : (Object.values(row.partyVotes).reduce((a, b) => a + b, 0) || 1);
+          const denom = Math.round(row.gecerli || 0) || (Object.values(row.partyVotes).reduce(function (a, b) { return a + Math.round(b || 0); }, 0) || 1);
 
           const cells = cols.map(function (pName) {
-            const val = row.partyVotes[pName] || 0;
+            const val = Math.round(row.partyVotes[pName] || 0);
             const pctStr = fmtPct(val, denom);
             if (bestVal > 0 && pName === bestParty) {
               const bg = getColorForLabel(pName);
@@ -1387,15 +1313,15 @@
 
         for (let s = 0; s < selectedRows.length; s++) {
           const row = selectedRows[s];
-          sumSandik += row.sandik;
-          sumKayitli += row.kayitli;
-          sumKullanilan += row.kullanilan;
-          sumGecerli += row.gecerli;
+          sumSandik += Math.round(row.sandik || 0);
+          sumKayitli += Math.round(row.kayitli || 0);
+          sumKullanilan += Math.round(row.kullanilan || 0);
+          sumGecerli += Math.round(row.gecerli || 0);
 
           const pKeys = Object.keys(row.partyVotes);
           for (let k = 0; k < pKeys.length; k++) {
             const pName = pKeys[k];
-            partyTotals[pName] = (partyTotals[pName] || 0) + row.partyVotes[pName];
+            partyTotals[pName] = Math.round((partyTotals[pName] || 0) + (row.partyVotes[pName] || 0));
           }
         }
 
@@ -1415,13 +1341,13 @@
         document.getElementById("kpiKullanilan").textContent = fmtInt(sumKullanilan);
         document.getElementById("kpiGecerli").textContent = fmtInt(sumGecerli);
 
-        const denom = sumGecerli > 0 ? sumGecerli : (Object.values(partyTotals).reduce((a, b) => a + b, 0) || 1);
-        const sortedParties = Object.entries(partyTotals).sort((a, b) => b[1] - a[1]);
+        const denom = sumGecerli > 0 ? sumGecerli : (Object.values(partyTotals).reduce(function (a, b) { return a + b; }, 0) || 1);
+        const sortedParties = Object.entries(partyTotals).sort(function (a, b) { return b[1] - a[1]; });
         const topPartyVal = (sortedParties[0] && sortedParties[0][1]) || 1;
 
-        document.getElementById("breakdownList").innerHTML = sortedParties.filter(x => x[1] > 0).map(function (entry) {
+        document.getElementById("breakdownList").innerHTML = sortedParties.filter(function (x) { return x[1] > 0; }).map(function (entry) {
           const pName = entry[0];
-          const pVal = entry[1];
+          const pVal = Math.round(entry[1]);
           const pct = ((pVal / denom) * 100).toFixed(2).replace(".", ",");
           const barW = Math.max(2, (pVal / topPartyVal) * 100);
           const color = getColorForLabel(pName);
@@ -1439,7 +1365,7 @@
           );
         }).join("") || '<div class="muted-note">Seçili satırda oy verisi bulunamadı.</div>';
 
-        drawColoredMap();
+        renderTrSvgMap();
         renderMatrixTable(ds, ilF, ilceF, statuF, q);
       }
 
@@ -1451,6 +1377,8 @@
           render();
         });
       });
+
+      renderTrSvgMap();
 
       Promise.all([
         loadCsvFile(FILES.dosya1, "dosya1"),
