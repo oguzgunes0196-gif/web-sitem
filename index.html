@@ -143,7 +143,7 @@
     .map-box {
       position: relative;
       background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 8px;
       overflow: hidden;
@@ -154,41 +154,87 @@
       display: block;
       user-select: none;
     }
-    .map-province-rect {
+    .province-poly {
       stroke: #ffffff;
-      stroke-width: 1.4;
+      stroke-width: 1.5;
+      stroke-linejoin: round;
       cursor: pointer;
-      transition: opacity 0.15s ease, stroke-width 0.15s ease;
+      transition: fill-opacity 0.15s ease, stroke-width 0.15s ease;
     }
-    .map-province-rect:hover {
+    .province-poly:hover {
       stroke: #0f172a;
-      stroke-width: 2.2;
-      opacity: 0.92;
+      stroke-width: 2.3;
+      fill-opacity: 1;
     }
-    .map-province-label {
-      font-size: 7.5px;
+    .province-label {
+      font-size: 7px;
       font-weight: 700;
       fill: #ffffff;
       pointer-events: none;
       dominant-baseline: central;
       text-anchor: middle;
       paint-order: stroke;
-      stroke: rgba(15, 23, 42, 0.75);
-      stroke-width: 1.6px;
+      stroke: rgba(15, 23, 42, 0.85);
+      stroke-width: 1.8px;
     }
 
-    .map-tooltip {
+    .map-popup {
       position: fixed;
       z-index: 9999;
       background: #0f172a;
-      color: #ffffff;
-      padding: 6px 10px;
-      border-radius: 7px;
+      color: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 10px;
       font-size: 11.5px;
       pointer-events: none;
       display: none;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
+      border: 1px solid #334155;
+      min-width: 230px;
+      max-width: 300px;
+    }
+    .popup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #334155;
+    }
+    .popup-city {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .popup-valid {
+      font-size: 10.5px;
+      color: #cbd5e1;
+    }
+    .popup-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 2.5px 0;
+    }
+    .popup-party {
+      font-weight: 600;
+      color: #e2e8f0;
+      overflow: hidden;
+      text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .popup-val {
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .popup-other {
+      margin-top: 4px;
+      padding-top: 5px;
+      border-top: 1px dashed #475569;
+      color: #cbd5e1;
     }
 
     .legend-row {
@@ -197,11 +243,13 @@
       justify-content: center;
       gap: 14px;
       margin-top: 8px;
-      padding-top: 8px;
+      padding: 8px;
       border-top: 1px solid #e2e8f0;
       font-size: 11.5px;
       font-weight: 700;
       color: #334155;
+      background: #ffffff;
+      border-radius: 6px;
     }
     .legend-item {
       display: inline-flex;
@@ -349,7 +397,7 @@
     </div>
   </header>
 
-  <div class="map-tooltip" id="mapTooltip"></div>
+  <div class="map-popup" id="mapPopup"></div>
 
   <div class="page-container">
     <section class="filters-bar">
@@ -466,7 +514,7 @@
     (function () {
       const statusEl = document.getElementById("statusText");
       const metaSummaryEl = document.getElementById("metaSummary");
-      const tooltipEl = document.getElementById("mapTooltip");
+      const popupEl = document.getElementById("mapPopup");
 
       const FILES = {
         dosya1: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1.csv",
@@ -484,41 +532,93 @@
       const EXTRA_COLORS = ["#0d9488", "#ea580c", "#4f46e5", "#db2777", "#65a30d", "#0284c7"];
       const dynamicPartyColors = {};
 
-      // Yaklaşık coğrafi koordinatlara dayalı (lon, lat) 81 il yerleşimi
-      const TR_CITIES_LAYOUT = [
-        ["EDİRNE", 26.55, 41.68], ["KIRKLARELİ", 27.22, 41.73], ["TEKİRDAĞ", 27.51, 40.98],
-        ["İSTANBUL", 28.98, 41.04], ["ÇANAKKALE", 26.41, 40.15], ["BALIKESİR", 27.88, 39.65],
-        ["BURSA", 29.06, 40.19], ["YALOVA", 29.27, 40.65], ["KOCAELİ", 29.92, 40.77],
-        ["SAKARYA", 30.40, 40.75], ["DÜZCE", 31.16, 40.84], ["ZONGULDAK", 31.79, 41.45],
-        ["BARTIN", 32.33, 41.63], ["KASTAMONU", 33.78, 41.39], ["SİNOP", 35.15, 42.02],
-        ["ÇANKIRI", 33.62, 40.60], ["BOLU", 31.61, 40.73], ["ANKARA", 32.85, 39.93],
-        ["ESKİŞEHİR", 30.52, 39.77], ["BİLECİK", 29.98, 40.14], ["KÜTAHYA", 29.98, 39.42],
-        ["MANİSA", 27.43, 38.61], ["İZMİR", 27.14, 38.42], ["AYDIN", 27.84, 37.85],
-        ["MUĞLA", 28.36, 37.21], ["DENİZLİ", 29.08, 37.78], ["UŞAK", 29.41, 38.68],
-        ["AFYONKARAHİSAR", 30.54, 38.75], ["ISPARTA", 30.55, 37.76], ["BURDUR", 30.29, 37.72],
-        ["ANTALYA", 30.71, 36.90], ["KARAMAN", 33.22, 37.18], ["KONYA", 32.49, 37.87],
-        ["AKSARAY", 34.03, 38.37], ["KIRŞEHİR", 34.16, 39.15], ["KIRIKKALE", 33.51, 39.85],
-        ["YOZGAT", 34.81, 39.82], ["ÇORUM", 34.95, 40.55], ["AMASYA", 35.83, 40.65],
-        ["SAMSUN", 36.33, 41.29], ["TOKAT", 36.55, 40.31], ["SİVAS", 37.02, 39.75],
-        ["NEVŞEHİR", 34.71, 38.62], ["NİĞDE", 34.68, 37.97], ["KAYSERİ", 35.48, 38.73],
-        ["MERSİN", 34.64, 36.81], ["ADANA", 35.32, 37.00], ["OSMANİYE", 36.25, 37.07],
-        ["HATAY", 36.16, 36.20], ["GAZİANTEP", 37.38, 37.07], ["KİLİS", 37.12, 36.72],
-        ["KAHRAMANMARAŞ", 36.93, 37.58], ["ADIYAMAN", 38.28, 37.76], ["MALATYA", 38.34, 38.35],
-        ["ELAZIĞ", 39.22, 38.67], ["TUNCELİ", 39.55, 39.11], ["ERZİNCAN", 39.49, 39.75],
-        ["GÜMÜŞHANE", 39.48, 40.46], ["BAYBURT", 40.23, 40.26], ["TRABZON", 39.72, 41.00],
-        ["GİRESUN", 38.39, 40.91], ["ORDU", 37.88, 40.98], ["RİZE", 40.52, 41.02],
-        ["ARTVİN", 41.82, 41.18], ["ARDAHAN", 42.70, 41.11], ["KARS", 43.10, 40.60],
-        ["AĞRI", 43.05, 39.72], ["IĞDIR", 44.04, 39.92], ["ERZURUM", 41.27, 39.90],
-        ["BİNGÖL", 40.50, 38.88], ["MUŞ", 41.49, 38.73], ["BİTLİS", 42.11, 38.40],
-        ["DİYARBAKIR", 40.24, 37.91], ["BATMAN", 41.13, 37.88], ["SİİRT", 41.94, 37.93],
-        ["ŞIRNAK", 42.46, 37.52], ["HAKKARİ", 43.74, 37.57], ["MARDİN", 40.73, 37.31],
-        ["ŞANLIURFA", 38.79, 37.16]
+      const TR_PROVINCE_POLYS = [
+        ["EDİRNE", "M 68.0,67.7 L 64.6,73.1 L 35.8,40.3 L 65.9,35.7 Z", 53.4, 45.6],
+        ["KIRKLARELİ", "M 65.9,35.7 L 94.5,31.4 L 118.8,45.2 L 118.7,45.4 L 68.0,67.7 Z", 79.6, 43.4],
+        ["TEKİRDAĞ", "M 68.0,67.7 L 118.7,45.4 L 120.2,87.7 L 90.6,102.6 L 64.6,73.1 Z", 91.0, 76.8],
+        ["İSTANBUL", "M 118.7,45.4 L 118.8,45.2 L 157.2,67.0 L 144.6,75.3 L 120.2,87.7 Z", 148.6, 74.1],
+        ["ÇANAKKALE", "M 80.5,112.0 L 70.3,146.2 L 62.4,152.2 L 48.8,158.7 L 35.8,124.9 L 78.8,109.4 Z", 47.9, 113.8],
+        ["BALIKESİR", "M 70.3,146.2 L 80.5,112.0 L 118.9,99.9 L 139.3,150.7 L 126.4,173.8 Z", 105.5, 136.0],
+        ["BURSA", "M 139.3,150.7 L 118.9,99.9 L 120.5,96.2 L 141.0,94.0 L 169.9,109.1 L 168.9,130.3 L 157.3,145.9 Z", 151.7, 112.0],
+        ["YALOVA", "M 174.7,101.5 L 169.9,109.1 L 141.0,94.0 L 169.6,69.9 Z", 159.9, 91.5],
+        ["KOCAELİ", "M 170.8,65.0 L 195.7,59.8 L 194.3,99.3 L 174.7,101.5 L 169.6,69.9 Z", 185.4, 86.2],
+        ["SAKARYA", "M 221.3,106.8 L 206.5,108.9 L 194.3,99.3 L 195.7,59.8 L 216.0,55.6 Z", 204.2, 87.0],
+        ["DÜZCE", "M 236.0,116.8 L 221.3,106.8 L 216.0,55.6 L 231.7,52.4 L 246.2,69.4 Z", 233.9, 83.0],
+        ["ZONGULDAK", "M 276.9,78.1 L 246.2,69.4 L 231.7,52.4 L 247.2,49.2 L 267.3,45.4 Z", 258.6, 55.9],
+        ["BARTIN", "M 305.7,69.8 L 296.0,83.6 L 286.5,86.9 L 276.9,78.1 L 267.3,45.4 L 310.5,37.2 Z", 279.8, 47.8],
+        ["KASTAMONU", "M 369.9,60.7 L 356.8,81.5 L 305.7,69.8 L 310.5,37.2 L 356.9,28.4 Z", 336.6, 58.5],
+        ["SİNOP", "M 396.7,64.8 L 369.9,60.7 L 356.9,28.4 L 364.8,26.9 L 417.6,38.9 L 406.5,59.3 Z", 390.2, 30.5],
+        ["ÇANKIRI", "M 314.9,108.2 L 296.0,83.6 L 305.7,69.8 L 356.8,81.5 L 355.9,107.0 L 351.7,114.4 Z", 330.3, 93.7],
+        ["BOLU", "M 276.9,78.1 L 286.5,86.9 L 255.4,141.8 L 236.0,116.8 L 246.2,69.4 Z", 251.6, 87.9],
+        ["ANKARA", "M 255.4,141.8 L 286.5,86.9 L 296.0,83.6 L 314.9,108.2 L 308.2,171.3 L 307.1,172.2 L 260.8,163.0 L 256.0,152.4 Z", 300.1, 123.6],
+        ["ESKİŞEHİR", "M 206.5,108.9 L 221.3,106.8 L 236.0,116.8 L 255.4,141.8 L 256.0,152.4 L 206.8,153.5 L 193.6,130.3 Z", 208.9, 130.7],
+        ["BİLECİK", "M 169.9,109.1 L 174.7,101.5 L 194.3,99.3 L 206.5,108.9 L 193.6,130.3 L 168.9,130.3 Z", 187.7, 114.2],
+        ["KÜTAHYA", "M 168.9,130.3 L 193.6,130.3 L 206.8,153.5 L 187.2,172.1 L 157.3,145.9 Z", 187.7, 146.3],
+        ["MANİSA", "M 91.1,202.2 L 62.4,152.2 L 70.3,146.2 L 126.4,173.8 L 126.6,180.4 Z", 87.8, 182.4],
+        ["İZMİR", "M 62.4,152.2 L 91.1,202.2 L 73.3,227.1 L 63.2,196.2 L 48.8,158.7 Z", 76.5, 190.8],
+        ["AYDIN", "M 128.2,217.4 L 83.7,258.5 L 73.3,227.1 L 91.1,202.2 L 126.6,180.4 L 129.7,187.1 Z", 103.9, 216.2],
+        ["MUĞLA", "M 128.2,217.4 L 167.7,274.1 L 167.2,278.6 L 157.2,276.4 L 86.7,267.5 L 83.7,258.5 Z", 124.3, 244.7],
+        ["DENİZLİ", "M 176.8,206.7 L 174.5,259.9 L 167.7,274.1 L 128.2,217.4 L 129.7,187.1 Z", 152.5, 219.3],
+        ["UŞAK", "M 187.2,172.1 L 188.4,194.6 L 176.8,206.7 L 129.7,187.1 L 126.6,180.4 L 126.4,173.8 L 139.3,150.7 L 157.3,145.9 Z", 165.4, 179.3],
+        ["AFYONKARAHİSAR", "M 206.8,153.5 L 256.0,152.4 L 260.8,163.0 L 247.0,197.8 L 201.9,198.3 L 188.4,194.6 L 187.2,172.1 Z", 209.6, 176.1],
+        ["ISPARTA", "M 248.7,231.9 L 207.6,240.6 L 201.9,198.3 L 247.0,197.8 Z", 210.0, 220.2],
+        ["BURDUR", "M 201.9,198.3 L 207.6,240.6 L 174.5,259.9 L 176.8,206.7 L 188.4,194.6 Z", 199.9, 222.0],
+        ["ANTALYA", "M 167.7,274.1 L 174.5,259.9 L 207.6,240.6 L 248.7,231.9 L 267.2,270.5 L 269.4,292.6 L 215.9,289.7 L 167.2,278.6 Z", 216.3, 258.5],
+        ["KARAMAN", "M 267.2,270.5 L 317.8,209.7 L 343.9,230.0 L 346.7,235.8 L 333.8,291.9 L 298.2,294.2 L 269.4,292.6 Z", 314.6, 246.1],
+        ["KONYA", "M 307.1,172.2 L 317.8,209.7 L 267.2,270.5 L 248.7,231.9 L 247.0,197.8 L 260.8,163.0 Z", 286.0, 215.3],
+        ["AKSARAY", "M 317.8,209.7 L 307.1,172.2 L 308.2,171.3 L 313.8,169.0 L 356.3,177.1 L 362.4,195.9 L 343.9,230.0 Z", 346.3, 193.1],
+        ["KIRŞEHİR", "M 313.8,169.0 L 351.4,129.3 L 374.9,155.2 L 356.3,177.1 Z", 351.4, 158.3],
+        ["KIRIKKALE", "M 314.9,108.2 L 351.7,114.4 L 351.4,129.3 L 313.8,169.0 L 308.2,171.3 Z", 326.0, 127.1],
+        ["YOZGAT", "M 351.4,129.3 L 351.7,114.4 L 355.9,107.0 L 401.9,117.1 L 415.0,135.3 L 385.1,156.2 L 374.9,155.2 Z", 376.9, 128.5],
+        ["ÇORUM", "M 356.8,81.5 L 369.9,60.7 L 396.7,64.8 L 401.9,117.1 L 355.9,107.0 Z", 382.4, 96.0],
+        ["AMASYA", "M 415.8,135.5 L 415.0,135.3 L 401.9,117.1 L 396.7,64.8 L 406.5,59.3 L 436.4,85.9 Z", 416.8, 91.5],
+        ["SAMSUN", "M 465.3,78.6 L 436.4,85.9 L 406.5,59.3 L 417.6,38.9 L 443.1,44.7 L 470.1,50.9 Z", 436.4, 63.0],
+        ["TOKAT", "M 474.6,99.7 L 427.6,144.5 L 415.8,135.5 L 436.4,85.9 L 465.3,78.6 Z", 445.0, 106.6],
+        ["SİVAS", "M 472.8,180.4 L 447.8,179.3 L 427.6,144.5 L 474.6,99.7 L 501.9,121.4 L 511.8,134.7 L 511.8,138.6 Z", 463.5, 131.6],
+        ["NEVŞEHİR", "M 356.3,177.1 L 374.9,155.2 L 385.1,156.2 L 390.3,197.3 L 362.4,195.9 Z", 373.0, 181.9],
+        ["NİĞDE", "M 362.4,195.9 L 390.3,197.3 L 406.0,216.2 L 378.3,237.0 L 346.7,235.8 L 343.9,230.0 Z", 371.8, 210.9],
+        ["KAYSERİ", "M 390.3,197.3 L 385.1,156.2 L 415.0,135.3 L 415.8,135.5 L 427.6,144.5 L 447.8,179.3 L 426.7,209.5 L 412.7,216.9 L 406.0,216.2 Z", 403.1, 177.0],
+        ["MERSİN", "M 346.7,235.8 L 378.3,237.0 L 392.7,295.6 L 368.7,289.7 L 333.8,291.9 Z", 370.2, 262.6],
+        ["ADANA", "M 378.3,237.0 L 406.0,216.2 L 412.7,216.9 L 416.1,268.5 L 393.4,295.7 L 392.7,295.6 Z", 396.9, 254.1],
+        ["OSMANİYE", "M 426.7,209.5 L 453.4,250.0 L 448.0,265.4 L 435.2,263.0 L 433.0,270.5 L 416.1,268.5 L 412.7,216.9 Z", 433.3, 251.0],
+        ["HATAY", "M 433.0,270.5 L 423.5,303.1 L 393.4,295.7 L 416.1,268.5 Z", 429.8, 289.7],
+        ["GAZİANTEP", "M 460.1,248.3 L 486.1,222.2 L 505.3,250.6 L 506.3,270.1 L 487.5,271.5 Z", 477.6, 251.0],
+        ["KİLİS", "M 460.1,248.3 L 487.5,271.5 L 482.2,271.9 L 448.0,265.4 L 453.4,250.0 Z", 467.4, 266.6],
+        ["KAHRAMANMARAŞ", "M 447.8,179.3 L 472.8,180.4 L 483.9,203.6 L 486.1,222.2 L 460.1,248.3 L 453.4,250.0 L 426.7,209.5 Z", 459.9, 228.3],
+        ["ADIYAMAN", "M 539.8,210.1 L 543.1,214.0 L 505.3,250.6 L 486.1,222.2 L 483.9,203.6 Z", 512.8, 220.2],
+        ["MALATYA", "M 539.8,210.1 L 483.9,203.6 L 472.8,180.4 L 511.8,138.6 L 519.2,145.5 Z", 515.2, 194.0],
+        ["ELAZIĞ", "M 531.6,149.0 L 576.0,186.9 L 555.6,218.0 L 543.1,214.0 L 539.8,210.1 L 519.2,145.5 Z", 549.6, 179.7],
+        ["TUNCELİ", "M 585.8,143.2 L 576.6,186.5 L 576.0,186.9 L 531.6,149.0 Z", 562.5, 160.1],
+        ["ERZİNCAN", "M 511.8,138.6 L 511.8,134.7 L 528.9,116.3 L 571.9,115.6 L 587.4,141.2 L 585.8,143.2 L 531.6,149.0 L 519.2,145.5 Z", 560.2, 131.6],
+        ["GÜMÜŞHANE", "M 576.9,94.2 L 571.9,115.6 L 528.9,116.3 L 543.1,77.1 Z", 559.8, 100.0],
+        ["BAYBURT", "M 571.9,115.6 L 576.9,94.2 L 585.1,87.7 L 614.5,100.5 L 603.2,137.7 L 587.4,141.2 Z", 589.2, 108.9],
+        ["TRABZON", "M 585.1,87.7 L 576.9,94.2 L 543.1,77.1 L 542.5,67.3 L 560.6,71.5 L 584.6,64.9 Z", 569.2, 75.9],
+        ["GİRESUN", "M 543.1,77.1 L 528.9,116.3 L 511.8,134.7 L 501.9,121.4 L 509.4,59.8 L 542.5,67.3 Z", 517.1, 79.9],
+        ["ORDU", "M 501.9,121.4 L 474.6,99.7 L 465.3,78.6 L 470.1,50.9 L 509.4,59.8 Z", 497.1, 76.8],
+        ["RİZE", "M 628.0,90.2 L 614.5,100.5 L 585.1,87.7 L 584.6,64.9 L 624.1,54.2 Z", 600.5, 75.0],
+        ["ARTVİN", "M 666.1,107.1 L 665.5,108.5 L 628.0,90.2 L 624.1,54.2 L 642.8,49.2 L 669.7,54.3 Z", 651.4, 67.9],
+        ["ARDAHAN", "M 666.1,107.1 L 669.7,54.3 L 713.3,62.5 L 714.5,63.9 Z", 685.9, 71.0],
+        ["KARS", "M 716.5,114.4 L 666.3,111.1 L 665.5,108.5 L 666.1,107.1 L 714.5,63.9 L 734.3,86.4 Z", 701.6, 93.7],
+        ["AĞRI", "M 663.4,144.7 L 666.3,111.1 L 716.5,114.4 L 727.4,175.6 L 706.9,183.1 L 666.5,150.4 Z", 699.6, 132.9],
+        ["IĞDIR", "M 727.4,175.6 L 716.5,114.4 L 734.3,86.4 L 768.2,124.9 L 764.6,181.0 Z", 738.4, 124.0],
+        ["ERZURUM", "M 621.8,153.6 L 603.2,137.7 L 614.5,100.5 L 628.0,90.2 L 665.5,108.5 L 666.3,111.1 L 663.4,144.7 Z", 629.9, 124.9],
+        ["BİNGÖL", "M 617.1,189.0 L 607.5,195.9 L 576.6,186.5 L 585.8,143.2 L 587.4,141.2 L 603.2,137.7 L 621.8,153.6 Z", 599.8, 170.3],
+        ["MUŞ", "M 645.1,196.3 L 639.5,199.8 L 617.1,189.0 L 621.8,153.6 L 663.4,144.7 L 666.5,150.4 Z", 638.5, 177.0],
+        ["BİTLİS", "M 706.9,183.1 L 700.5,197.4 L 675.4,208.7 L 645.1,196.3 L 666.5,150.4 Z", 662.8, 191.7],
+        ["DİYARBAKIR", "M 576.0,186.9 L 576.6,186.5 L 607.5,195.9 L 606.8,219.8 L 571.4,252.7 L 555.6,218.0 Z", 589.6, 213.6],
+        ["BATMAN", "M 642.1,248.0 L 606.8,219.8 L 607.5,195.9 L 617.1,189.0 L 639.5,199.8 Z", 624.4, 214.9],
+        ["SİİRT", "M 645.1,196.3 L 675.4,208.7 L 644.5,253.3 L 642.1,248.0 L 639.5,199.8 Z", 656.1, 212.7],
+        ["ŞIRNAK", "M 700.5,197.4 L 702.5,255.9 L 678.1,258.5 L 644.8,255.6 L 644.5,253.3 L 675.4,208.7 Z", 676.5, 230.9],
+        ["HAKKARİ", "M 700.5,197.4 L 706.9,183.1 L 727.4,175.6 L 764.6,181.0 L 760.3,249.6 L 702.5,255.9 Z", 726.7, 228.7],
+        ["MARDİN", "M 571.4,252.7 L 606.8,219.8 L 642.1,248.0 L 644.5,253.3 L 644.8,255.6 L 627.2,254.1 L 572.1,262.6 Z", 608.8, 240.3],
+        ["ŞANLIURFA", "M 505.3,250.6 L 543.1,214.0 L 555.6,218.0 L 571.4,252.7 L 572.1,262.6 L 541.0,267.5 L 506.3,270.1 Z", 532.8, 247.0]
       ];
 
       let allRecords = [];
       let allPartyNames = [];
       let ilMapWinners = {};
       let ilMapVotes = {};
+      let ilMapParties = {};
 
       function trUpper(v) {
         return String(v || "").trim().toLocaleUpperCase("tr-TR");
@@ -628,62 +728,105 @@
         return winText || utfText || "";
       }
 
+      function buildPopupHtml(cityKey) {
+        const displayCity = toTitleCaseTr(cityKey);
+        const validVotes = ilMapVotes[cityKey] || 0;
+        const pMap = ilMapParties[cityKey] || {};
+        const sorted = Object.entries(pMap).sort((a, b) => b[1] - a[1]);
+        const denom = validVotes > 0 ? validVotes : (sorted.reduce((acc, x) => acc + x[1], 0) || 1);
+
+        const top5 = sorted.slice(0, 5);
+        const restSum = sorted.slice(5).reduce((acc, x) => acc + x[1], 0);
+
+        const rowsHtml = top5.map(function (item) {
+          return (
+            '<div class="popup-row">' +
+              '<span class="popup-party">' + item[0] + "</span>" +
+              '<span class="popup-val">' + fmtPct(item[1], denom) + " (" + fmtInt(item[1]) + ")</span>" +
+            "</div>"
+          );
+        }).join("");
+
+        const otherHtml =
+          '<div class="popup-row popup-other">' +
+            '<span class="popup-party">Diğer</span>' +
+            '<span class="popup-val">' + fmtPct(restSum, denom) + " (" + fmtInt(restSum) + ")</span>" +
+          "</div>";
+
+        return (
+          '<div class="popup-header">' +
+            '<span class="popup-city">' + displayCity + "</span>" +
+            '<span class="popup-valid">Geçerli: ' + fmtInt(validVotes) + "</span>" +
+          "</div>" +
+          (rowsHtml || '<div class="popup-row"><span class="popup-party">Veri yok</span></div>') +
+          otherHtml
+        );
+      }
+
+      function positionPopup(ev) {
+        const pad = 14;
+        const rect = popupEl.getBoundingClientRect();
+        const w = rect.width || 240;
+        const h = rect.height || 170;
+        let left = ev.clientX + pad;
+        let top = ev.clientY + pad;
+        if (left + w > window.innerWidth - 10) {
+          left = Math.max(10, ev.clientX - w - pad);
+        }
+        if (top + h > window.innerHeight - 10) {
+          top = Math.max(10, ev.clientY - h - pad);
+        }
+        popupEl.style.left = left + "px";
+        popupEl.style.top = top + "px";
+      }
+
       function renderTrSvgMap() {
         const svg = document.getElementById("trMapSvg");
         if (!svg) return;
 
-        // lon: 25.8 .. 44.8 -> x: 32 .. 768
-        // lat: 35.8 .. 42.2 -> y: 304 .. 24
-        const lonMin = 25.8, lonMax = 44.8;
-        const latMin = 35.8, latMax = 42.2;
-        const wBox = 34, hBox = 24;
+        let html = '<rect x="6" y="6" width="788" height="318" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>';
 
-        let html = '<rect x="8" y="8" width="784" height="314" rx="8" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1"/>';
-
-        for (let i = 0; i < TR_CITIES_LAYOUT.length; i++) {
-          const item = TR_CITIES_LAYOUT[i];
+        for (let i = 0; i < TR_PROVINCE_POLYS.length; i++) {
+          const item = TR_PROVINCE_POLYS[i];
           const cityKey = normalizeCityKey(item[0]);
-          const lon = item[1];
-          const lat = item[2];
-
-          const cx = 32 + ((lon - lonMin) / (lonMax - lonMin)) * (768 - 32);
-          const cy = 24 + ((latMax - lat) / (latMax - latMin)) * (304 - 24);
-          const x = cx - wBox / 2;
-          const y = cy - hBox / 2;
+          const dPath = item[1];
+          const cx = item[2];
+          const cy = item[3];
 
           const winner = ilMapWinners[cityKey];
           const fill = winner ? getColorForLabel(winner) : PARTY_COLORS["DİĞER"];
-          const labelText = toTitleCaseTr(cityKey);
+          const labelText = toTitleCaseTr(cityKey).slice(0, 8);
 
           html +=
             '<g class="map-city-group" data-city="' + cityKey + '">' +
-              '<rect class="map-province-rect" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + wBox + '" height="' + hBox + '" rx="3.5" fill="' + fill + '" />' +
-              '<text class="map-province-label" x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '">' + labelText + '</text>' +
-            '</g>';
+              '<path class="province-poly" d="' + dPath + '" fill="' + fill + '" fill-opacity="0.92" />' +
+              '<text class="province-label" x="' + cx + '" y="' + cy + '">' + labelText + "</text>" +
+            "</g>";
         }
 
         svg.innerHTML = html;
 
         svg.querySelectorAll(".map-city-group").forEach(function (grp) {
           const cityKey = grp.getAttribute("data-city");
-          const displayCity = toTitleCaseTr(cityKey);
-          const winner = ilMapWinners[cityKey] || "DİĞER";
-          const votes = ilMapVotes[cityKey] || 0;
+
+          grp.addEventListener("mouseenter", function (ev) {
+            popupEl.innerHTML = buildPopupHtml(cityKey);
+            popupEl.style.display = "block";
+            positionPopup(ev);
+          });
 
           grp.addEventListener("mousemove", function (ev) {
-            tooltipEl.style.display = "block";
-            tooltipEl.style.left = (ev.clientX + 12) + "px";
-            tooltipEl.style.top = (ev.clientY + 12) + "px";
-            tooltipEl.innerHTML =
-              "<strong>" + displayCity + "</strong><br/>Önde: " + winner + "<br/>Geçerli Oy: " + fmtInt(votes);
+            if (popupEl.style.display === "block") {
+              positionPopup(ev);
+            }
           });
 
           grp.addEventListener("mouseleave", function () {
-            tooltipEl.style.display = "none";
+            popupEl.style.display = "none";
           });
 
           grp.addEventListener("click", function () {
-            tooltipEl.style.display = "none";
+            popupEl.style.display = "none";
             const ilSelect = document.getElementById("ilSelect");
             for (let i = 0; i < ilSelect.options.length; i++) {
               if (normalizeCityKey(ilSelect.options[i].value) === cityKey) {
@@ -889,6 +1032,7 @@
       function buildIlMapSummary(ds) {
         ilMapWinners = {};
         ilMapVotes = {};
+        ilMapParties = {};
         const seenProv = {};
         const perIlParty = {};
 
@@ -913,6 +1057,7 @@
         }
 
         Object.keys(perIlParty).forEach(function (cityKey) {
+          ilMapParties[cityKey] = perIlParty[cityKey];
           const sorted = Object.entries(perIlParty[cityKey]).sort((a, b) => b[1] - a[1]);
           if (sorted[0] && sorted[0][1] > 0) {
             ilMapWinners[cityKey] = sorted[0][0];
