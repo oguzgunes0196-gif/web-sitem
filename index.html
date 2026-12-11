@@ -97,4 +97,545 @@
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .card-header h2 { margin: 0; font-size: 17px; }
+    .card-header span { font-size: 12px; color: var(--muted); }
+
+    #map {
+      width: 100%;
+      height: 430px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #e2e8f0;
+      z-index: 1;
+    }
+
+    .party-row {
+      padding: 10px 12px;
+      border: 1px solid #eef2f6;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fafbfd;
+    }
+    .party-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+    .party-name { font-weight: 600; }
+    .party-stats { text-align: right; }
+    .party-pct { font-weight: 700; font-size: 15px; }
+    .party-votes { font-size: 11px; color: var(--muted); }
+    .progress {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .meta-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .sub-table {
+      margin-top: 16px;
+      max-height: 260px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #eef2f6;
+      text-align: left;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>2023 Milletvekili Bölge Bazlı Seçim Sonuçları</h1>
+      <p id="statusText">CSV dosyaları yükleniyor...</p>
+    </div>
+  </header>
+
+  <section class="top-filters">
+    <div class="filter-box">
+      <label for="datasetSelect">Dosya / Dönem</label>
+      <select id="datasetSelect">
+        <option value="all">İki Dosya Birlikte</option>
+        <option value="dosya1">Sonuçlar-1</option>
+        <option value="dosya2">Sonuçlar-2</option>
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="ilSelect">İl (D Sütunu)</label>
+      <select id="ilSelect">
+        <option value="ALL">Tüm Türkiye</option>
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="ilceSelect">İlçe (E Sütunu)</label>
+      <select id="ilceSelect" disabled>
+        <option value="ALL">Önce il seçin</option>
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="mahalleSelect">Mahalle / Köy (F Sütunu)</label>
+      <select id="mahalleSelect" disabled>
+        <option value="ALL">Önce ilçe seçin</option>
+      </select>
+    </div>
+
+    <div class="filter-box">
+      <label for="statuSelect">Statü (H Sütunu) / Ara</label>
+      <div style="display:flex; gap:6px;">
+        <select id="statuSelect" style="width:45%;">
+          <option value="ALL">Tümü</option>
+        </select>
+        <input id="searchInput" type="text" placeholder="Ara..." style="width:55%;" />
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Türkiye Haritası</h2>
+          <span id="mapSummary">81 il · İle tıklayarak filtreleyin</span>
+        </div>
+        <div id="map"></div>
+        <div class="meta-note" id="colDebug"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 id="panelTitle">Seçili Bölge Özeti</h2>
+          <span id="panelSub">Toplam kayıt ve oy dağılımı</span>
+        </div>
+        <div id="partyList"></div>
+        <div class="sub-table">
+          <table>
+            <thead>
+              <tr>
+                <th>İl (D)</th>
+                <th>İlçe (E)</th>
+                <th>Mahalle (F)</th>
+                <th>Statü (H)</th>
+                <th>Değer</th>
+              </tr>
+            </thead>
+            <tbody id="rowsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const FILES = {
+      dosya1: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1.csv",
+      dosya2: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2.csv"
+    };
+
+    const IL_KOORD = {
+      "ADANA": [37.0, 35.32], "ADIYAMAN": [37.76, 38.28], "AFYONKARAHİSAR": [38.75, 30.54], "AFYON": [38.75, 30.54],
+      "AĞRI": [39.72, 43.05], "AKSARAY": [38.37, 34.03], "AMASYA": [40.65, 35.83], "ANKARA": [39.93, 32.85],
+      "ANTALYA": [36.90, 30.71], "ARDAHAN": [41.11, 42.70], "ARTVİN": [41.18, 41.82], "AYDIN": [37.85, 27.84],
+      "BALIKESİR": [39.65, 27.88], "BARTIN": [41.63, 32.33], "BATMAN": [37.88, 41.13], "BAYBURT": [40.26, 40.23],
+      "BİLECİK": [40.14, 29.98], "BİNGÖL": [38.88, 40.50], "BİTLİS": [38.40, 42.11], "BOLU": [40.73, 31.61],
+      "BURDUR": [37.72, 30.29], "BURSA": [40.19, 29.06], "ÇANAKKALE": [40.15, 26.41], "ÇANKIRI": [40.60, 33.62],
+      "ÇORUM": [40.55, 34.95], "DENİZLİ": [37.78, 29.09], "DİYARBAKIR": [37.91, 40.24], "DÜZCE": [40.84, 31.16],
+      "EDİRNE": [41.68, 26.56], "ELAZIĞ": [38.67, 39.22], "ERZİNCAN": [39.75, 39.49], "ERZURUM": [39.90, 41.27],
+      "ESKİŞEHİR": [39.77, 30.52], "GAZİANTEP": [37.07, 37.38], "GİRESUN": [40.91, 38.39], "GÜMÜŞHANE": [40.46, 39.48],
+      "HAKKARİ": [37.57, 43.74], "HATAY": [36.40, 36.35], "IĞDIR": [39.92, 44.05], "ISPARTA": [37.76, 30.55],
+      "İSTANBUL": [41.01, 28.98], "İZMİR": [38.42, 27.14], "KAHRAMANMARAŞ": [37.58, 36.94], "KARABÜK": [41.20, 32.62],
+      "KARAMAN": [37.18, 33.23], "KARS": [40.60, 43.10], "KASTAMONU": [41.39, 33.78], "KAYSERİ": [38.73, 35.48],
+      "KIRIKKALE": [39.85, 33.51], "KIRKLARELİ": [41.73, 27.23], "KIRŞEHİR": [39.15, 34.16], "KİLİS": [36.72, 37.12],
+      "KOCAELİ": [40.85, 29.88], "KONYA": [37.87, 32.48], "KÜTAHYA": [39.42, 29.98], "MALATYA": [38.36, 38.31],
+      "MANİSA": [38.61, 27.43], "MARDİN": [37.31, 40.74], "MERSİN": [36.81, 34.64], "MUĞLA": [37.22, 28.36],
+      "MUŞ": [38.73, 41.49], "NEVŞEHİR": [38.62, 34.71], "NİĞDE": [37.97, 34.68], "ORDU": [40.98, 37.88],
+      "OSMANİYE": [37.07, 36.25], "RİZE": [41.02, 40.52], "SAKARYA": [40.76, 30.38], "SAMSUN": [41.29, 36.33],
+      "SİİRT": [37.93, 41.94], "SİNOP": [42.03, 35.15], "SİVAS": [39.75, 37.01], "ŞANLIURFA": [37.17, 38.79],
+      "ŞIRNAK": [37.52, 42.46], "TEKİRDAĞ": [40.98, 27.51], "TOKAT": [40.31, 36.55], "TRABZON": [41.00, 39.72],
+      "TUNCELİ": [39.11, 39.55], "UŞAK": [38.68, 29.41], "VAN": [38.50, 43.38], "YALOVA": [40.66, 29.28],
+      "YOZGAT": [39.82, 34.80], "ZONGULDAK": [41.46, 31.79]
+    };
+
+    let allRecords = [];
+    let map = null;
+    let markersLayer = null;
+
+    function trUpper(v) {
+      return String(v || "").trim().toLocaleUpperCase("tr-TR");
+    }
+
+    function parseNum(v) {
+      if (typeof v === "number") return isFinite(v) ? v : 0;
+      if (!v) return 0;
+      const cleaned = String(v).trim().replace(/\s+/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+      const n = parseFloat(cleaned);
+      return isFinite(n) ? n : 0;
+    }
+
+    // D=3, E=4, F=5, H=7 (0-tabanlı sütun indeksleri)
+    function getColByLetter(rowArr, idx) {
+      if (!Array.isArray(rowArr)) return "";
+      return String(rowArr[idx] ?? "").trim();
+    }
+
+    async function loadCsvFile(url, sourceLabel) {
+      if (typeof XLSX === "undefined") {
+        return { rows: [], headers: [], error: `${sourceLabel}: XLSX yüklenemedi` };
+      }
+      try {
+        const res = await fetch(encodeURI(url));
+        if (!res.ok) return { rows: [], headers: [], error: `${sourceLabel}: HTTP ${res.status}` };
+
+        const buf = await res.arrayBuffer();
+        const text = new TextDecoder("utf-8").decode(buf);
+        const sample = text.slice(0, 2048);
+        const semiCount = (sample.match(/;/g) || []).length;
+        const commaCount = (sample.match(/,/g) || []).length;
+
+        const wb = semiCount > commaCount
+          ? XLSX.read(text, { type: "string", FS: ";" })
+          : XLSX.read(buf, { type: "array" });
+
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+        if (!matrix.length) return { rows: [], headers: [], error: `${sourceLabel}: Boş dosya` };
+
+        const headers = matrix[0].map((h, i) => String(h || `Sütun ${i + 1}`).trim());
+        const dataRows = matrix.slice(1).filter(r => r.some(cell => String(cell).trim() !== ""));
+
+        // H sütunundan (idx 7) sonraki sütunlarda parti/oy sütunları varsa yakala
+        const partyCols = [];
+        for (let c = 0; c < headers.length; c++) {
+          if (![3, 4, 5, 7].includes(c)) {
+            const hName = headers[c];
+            const hasNum = dataRows.slice(0, 30).some(r => parseNum(r[c]) > 0);
+            if (hasNum) partyCols.push({ idx: c, name: hName });
+          }
+        }
+
+        const mapped = dataRows.map((r) => {
+          const il = getColByLetter(r, 3) || "Belirtilmemiş";
+          const ilce = getColByLetter(r, 4) || "";
+          const mahalle = getColByLetter(r, 5) || "";
+          const statu = getColByLetter(r, 7) || "";
+
+          const partyValues = {};
+          let rowSum = 0;
+          partyCols.forEach(pc => {
+            const val = parseNum(r[pc.idx]);
+            partyValues[pc.name] = val;
+            rowSum += val;
+          });
+
+          // Eğer satırda ayrı parti sütunu yoksa sayısız bir değer veya satır kaydı olarak say
+          if (!partyCols.length) {
+            const anyNum = r.reduce((acc, cell, i) => {
+              if ([3, 4, 5, 7].includes(i)) return acc;
+              const n = parseNum(cell);
+              return n > 0 ? acc + n : acc;
+            }, 0);
+            rowSum = anyNum > 0 ? anyNum : 1;
+          }
+
+          return {
+            source: sourceLabel,
+            il,
+            ilce,
+            mahalle,
+            statu,
+            partyValues,
+            total: rowSum,
+            raw: r
+          };
+        });
+
+        return { rows: mapped, headers, partyCols, error: null };
+      } catch (e) {
+        return { rows: [], headers: [], error: `${sourceLabel}: ${e.message}` };
+      }
+    }
+
+    function initMap() {
+      if (typeof L === "undefined") return;
+      try {
+        map = L.map("map").setView([39.0, 35.2], 5.6);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(map);
+        markersLayer = L.layerGroup().addTo(map);
+      } catch (_) {}
+    }
+
+    function populateIlSelect() {
+      const ilSel = document.getElementById("ilSelect");
+      const iller = [...new Set(allRecords.map(r => r.il).filter(x => x && x !== "Belirtilmemiş"))]
+        .sort((a, b) => a.localeCompare(b, "tr"));
+
+      ilSel.innerHTML = `<option value="ALL">Tüm Türkiye (${iller.length} İl)</option>` +
+        iller.map(il => `<option value="${il}">${il}</option>`).join("");
+    }
+
+    function updateIlceSelect() {
+      const ilVal = document.getElementById("ilSelect").value;
+      const ilceSel = document.getElementById("ilceSelect");
+      const mahSel = document.getElementById("mahalleSelect");
+
+      if (ilVal === "ALL") {
+        ilceSel.innerHTML = `<option value="ALL">Önce il seçin</option>`;
+        ilceSel.disabled = true;
+        mahSel.innerHTML = `<option value="ALL">Önce ilçe seçin</option>`;
+        mahSel.disabled = true;
+        return;
+      }
+
+      const ilceler = [...new Set(
+        allRecords.filter(r => r.il === ilVal).map(r => r.ilce).filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b, "tr"));
+
+      ilceSel.disabled = false;
+      ilceSel.innerHTML = `<option value="ALL">Tüm İlçeler (${ilceler.length})</option>` +
+        ilceler.map(i => `<option value="${i}">${i}</option>`).join("");
+
+      mahSel.innerHTML = `<option value="ALL">Önce ilçe seçin</option>`;
+      mahSel.disabled = true;
+    }
+
+    function updateMahalleSelect() {
+      const ilVal = document.getElementById("ilSelect").value;
+      const ilceVal = document.getElementById("ilceSelect").value;
+      const mahSel = document.getElementById("mahalleSelect");
+
+      if (ilVal === "ALL" || ilceVal === "ALL") {
+        mahSel.innerHTML = `<option value="ALL">Önce ilçe seçin</option>`;
+        mahSel.disabled = true;
+        return;
+      }
+
+      const mahalleler = [...new Set(
+        allRecords
+          .filter(r => r.il === ilVal && r.ilce === ilceVal)
+          .map(r => r.mahalle)
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b, "tr"));
+
+      mahSel.disabled = false;
+      mahSel.innerHTML = `<option value="ALL">Tüm Mahalle / Köyler (${mahalleler.length})</option>` +
+        mahalleler.map(m => `<option value="${m}">${m}</option>`).join("");
+    }
+
+    function populateStatuSelect() {
+      const statuSel = document.getElementById("statuSelect");
+      const statusList = [...new Set(allRecords.map(r => r.statu).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "tr"));
+      statuSel.innerHTML = `<option value="ALL">Tüm Statüler</option>` +
+        statusList.map(s => `<option value="${s}">${s}</option>`).join("");
+    }
+
+    function render() {
+      const ds = document.getElementById("datasetSelect").value;
+      const ilF = document.getElementById("ilSelect").value;
+      const ilceF = document.getElementById("ilceSelect").value;
+      const mahF = document.getElementById("mahalleSelect").value;
+      const statuF = document.getElementById("statuSelect").value;
+      const q = trUpper(document.getElementById("searchInput").value);
+
+      const filtered = allRecords.filter(r => {
+        if (ds !== "all" && r.source !== ds) return false;
+        if (ilF !== "ALL" && r.il !== ilF) return false;
+        if (ilceF !== "ALL" && r.ilce !== ilceF) return false;
+        if (mahF !== "ALL" && r.mahalle !== mahF) return false;
+        if (statuF !== "ALL" && r.statu !== statuF) return false;
+        if (q) {
+          const hay = trUpper(`${r.il} ${r.ilce} ${r.mahalle} ${r.statu}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const titleParts = [];
+      if (ilF !== "ALL") titleParts.push(ilF);
+      else titleParts.push("Türkiye Geneli");
+      if (ilceF !== "ALL") titleParts.push(ilceF);
+      if (mahF !== "ALL") titleParts.push(mahF);
+      if (statuF !== "ALL") titleParts.push(`(${statuF})`);
+
+      document.getElementById("panelTitle").textContent = titleParts.join(" · ");
+
+      // Parti / sütun toplamları varsa sırala, yoksa ilçe/mahalle dağılımı göster
+      const partyTotals = {};
+      let grandTotal = 0;
+
+      filtered.forEach(r => {
+        grandTotal += r.total;
+        const pKeys = Object.keys(r.partyValues);
+        if (pKeys.length) {
+          pKeys.forEach(k => {
+            partyTotals[k] = (partyTotals[k] || 0) + r.partyValues[k];
+          });
+        } else {
+          const label = r.mahalle || r.ilce || r.il;
+          partyTotals[label] = (partyTotals[label] || 0) + r.total;
+        }
+      });
+
+      const sortedParties = Object.entries(partyTotals).sort((a, b) => b[1] - a[1]);
+      const sumAllParties = sortedParties.reduce((acc, [, v]) => acc + v, 0) || 1;
+      const topVal = sortedParties[0]?.[1] || 1;
+
+      const uniqueIl = new Set(filtered.map(x => x.il).filter(Boolean)).size;
+      const uniqueIlce = new Set(filtered.map(x => x.ilce).filter(Boolean)).size;
+      const uniqueMah = new Set(filtered.map(x => x.mahalle).filter(Boolean)).size;
+
+      document.getElementById("panelSub").textContent =
+        `${filtered.length.toLocaleString("tr-TR")} kayıt · ${uniqueIl} İl · ${uniqueIlce} İlçe · ${uniqueMah} Mahalle/Köy`;
+
+      document.getElementById("partyList").innerHTML = sortedParties.slice(0, 15).map(([name, val]) => {
+        const pct = ((val / sumAllParties) * 100).toFixed(1).replace(".", ",");
+        const barW = Math.max(2, (val / topVal) * 100);
+        return `
+          <div class="party-row">
+            <div class="party-top">
+              <span class="party-name">${name}</span>
+              <div class="party-stats">
+                <div class="party-pct">%${pct}</div>
+                <div class="party-votes">${val.toLocaleString("tr-TR")}</div>
+              </div>
+            </div>
+            <div class="progress"><div class="progress-fill" style="width:${barW}%"></div></div>
+          </div>
+        `;
+      }).join("") || `<div class="meta-note">Seçili filtreye uygun kayıt bulunamadı.</div>`;
+
+      // Haritada illeri işaretle
+      if (markersLayer) {
+        markersLayer.clearLayers();
+        const ilTotals = {};
+        filtered.forEach(r => {
+          const key = trUpper(r.il);
+          ilTotals[key] = (ilTotals[key] || 0) + r.total;
+        });
+
+        let count = 0;
+        Object.entries(ilTotals).forEach(([ilName, val]) => {
+          const coord = IL_KOORD[ilName];
+          if (!coord) return;
+          count++;
+          const radius = Math.max(7, Math.min(22, Math.sqrt(val) / 45 || 9));
+          const marker = L.circleMarker(coord, {
+            radius,
+            color: "#1e3a8a",
+            weight: 2,
+            fillColor: "#2563eb",
+            fillOpacity: 0.7
+          }).bindPopup(`<strong>${ilName}</strong><br/>Değer: ${val.toLocaleString("tr-TR")}`);
+
+          marker.on("click", () => {
+            const matchedOption = [...document.getElementById("ilSelect").options]
+              .find(opt => trUpper(opt.value) === ilName);
+            if (matchedOption) {
+              document.getElementById("ilSelect").value = matchedOption.value;
+              updateIlceSelect();
+              render();
+            }
+          });
+          marker.addTo(markersLayer);
+        });
+
+        if (ilF !== "ALL" && IL_KOORD[trUpper(ilF)]) {
+          map.setView(IL_KOORD[trUpper(ilF)], 8);
+        } else {
+          map.setView([39.0, 35.2], 5.6);
+        }
+
+        document.getElementById("mapSummary").textContent =
+          `${count} il haritada · İle tıklayarak filtreleyin`;
+      }
+
+      // Alt tablo (D, E, F, H sütunları)
+      document.getElementById("rowsTbody").innerHTML = filtered.slice(0, 100).map(r => `
+        <tr>
+          <td>${r.il}</td>
+          <td>${r.ilce}</td>
+          <td>${r.mahalle}</td>
+          <td>${r.statu}</td>
+          <td>${r.total.toLocaleString("tr-TR")}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="5">Kayıt bulunamadı.</td></tr>`;
+    }
+
+    (async function boot() {
+      initMap();
+      const [r1, r2] = await Promise.all([
+        loadCsvFile(FILES.dosya1, "dosya1"),
+        loadCsvFile(FILES.dosya2, "dosya2")
+      ]);
+
+      allRecords = [...r1.rows, ...r2.rows];
+      const errs = [r1.error, r2.error].filter(Boolean);
+
+      document.getElementById("statusText").textContent =
+        `Dosya-1: ${r1.rows.length.toLocaleString("tr-TR")} satır · Dosya-2: ${r2.rows.length.toLocaleString("tr-TR")} satır` +
+        (errs.length ? ` · Uyarı: ${errs.join(" | ")}` : "");
+
+      const hSample = (r1.headers.length ? r1.headers : r2.headers);
+      document.getElementById("colDebug").textContent = hSample.length
+        ? `D: ${hSample[3] || "-"} | E: ${hSample[4] || "-"} | F: ${hSample[5] || "-"} | H: ${hSample[7] || "-"}`
+        : "";
+
+      populateIlSelect();
+      populateStatuSelect();
+
+      document.getElementById("ilSelect").addEventListener("change", () => {
+        updateIlceSelect();
+        render();
+      });
+      document.getElementById("ilceSelect").addEventListener("change", () => {
+        updateMahalleSelect();
+        render();
+      });
+      ["datasetSelect", "mahalleSelect", "statuSelect", "searchInput"].forEach(id => {
+        document.getElementById(id).addEventListener("input", render);
+        document.getElementById(id).addEventListener("change", render);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
