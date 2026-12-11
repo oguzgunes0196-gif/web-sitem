@@ -8,15 +8,14 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
     :root {
-      --bg: #f3f5f9;
+      --bg: #f4f6f9;
       --card: #ffffff;
-      --text: #162032;
+      --text: #0f172a;
       --muted: #64748b;
-      --accent: #2563eb;
+      --accent: #1d4ed8;
       --border: #e2e8f0;
     }
     * { box-sizing: border-box; }
@@ -30,520 +29,72 @@
       background: #0f172a;
       color: #fff;
       padding: 18px 24px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
     }
-    header h1 { margin: 0; font-size: 19px; }
+    header h1 { margin: 0; font-size: 20px; }
     header p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
 
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
+    .top-filters {
+      max-width: 1380px;
+      margin: 18px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 1050px) {
+      .top-filters { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .top-filters { grid-template-columns: 1fr; }
+    }
+    .filter-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .filter-box label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
     }
     select, input {
-      padding: 8px 12px;
+      width: 100%;
+      padding: 8px 10px;
       border-radius: 8px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #fff;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
       font-size: 13px;
     }
-    input::placeholder { color: #94a3b8; }
 
     main {
       max-width: 1380px;
-      margin: 22px auto;
-      padding: 0 20px 40px;
+      margin: 16px auto 40px;
+      padding: 0 20px;
     }
-
-    .kpis {
+    .main-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-    .kpi {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 18px;
-    }
-    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-    .kpi .value { font-size: 22px; font-weight: 700; margin-top: 6px; }
-    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-
-    .grid-main {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 20px;
-      margin-bottom: 20px;
-    }
-    .grid-sub {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1.3fr 1fr;
       gap: 18px;
+      align-items: start;
     }
-    @media (max-width: 1020px) {
-      .grid-main, .grid-sub { grid-template-columns: 1fr; }
+    @media (max-width: 1000px) {
+      .main-grid { grid-template-columns: 1fr; }
     }
 
-    .panel {
+    .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-    .panel h2 { margin: 0 0 12px; font-size: 16px; }
-
-    #map {
-      width: 100%;
-      height: 410px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #e2e8f0;
-      z-index: 1;
-    }
-
-    .detail-box {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      font-size: 13px;
-      max-height: 240px;
-      overflow: auto;
-    }
-    .detail-row {
+    .card-header {
       display: flex;
       justify-content: space-between;
-      gap: 12px;
-      padding: 6px 0;
-      border-bottom: 1px dashed #e2e8f0;
-    }
-    .detail-row:last-child { border-bottom: none; }
-    .status-note { font-size: 12px; color: var(--muted); margin-top: 8px; word-break: break-word; }
-  </style>
-</head>
-<body>
-  <header>
-    <div>
-      <h1>2023 Milletvekili Seçim Dashboard</h1>
-      <p id="statusText">Sayfa başlatılıyor...</p>
-    </div>
-    <div class="controls">
-      <select id="datasetSelect">
-        <option value="all">İki Dosya Birlikte</option>
-        <option value="dosya1">Sonuçlar-1</option>
-        <option value="dosya2">Sonuçlar-2</option>
-      </select>
-      <select id="ilSelect">
-        <option value="ALL">Tüm İller</option>
-      </select>
-      <select id="ilceSelect">
-        <option value="ALL">Tüm İlçeler</option>
-      </select>
-      <input id="searchInput" type="text" placeholder="İl, ilçe, mahalle veya parti ara..." />
-    </div>
-  </header>
-
-  <main>
-    <section class="kpis">
-      <div class="kpi">
-        <div class="label">Toplam Kayıt</div>
-        <div class="value" id="kpiRows">-</div>
-        <div class="sub">Filtrelenen satır sayısı</div>
-      </div>
-      <div class="kpi">
-        <div class="label">İl / İlçe / Mahalle</div>
-        <div class="value" id="kpiLocations">-</div>
-        <div class="sub" id="kpiLocSub">İl · İlçe · Mahalle sayıları</div>
-      </div>
-      <div class="kpi">
-        <div class="label">Toplam Sayısal Değer</div>
-        <div class="value" id="kpiTotalVal">-</div>
-        <div class="sub">Seçili verilerdeki toplam</div>
-      </div>
-      <div class="kpi">
-        <div class="label">Öne Çıkan Kalem</div>
-        <div class="value" id="kpiTop">-</div>
-        <div class="sub" id="kpiTopSub">En yüksek toplam</div>
-      </div>
-    </section>
-
-    <section class="grid-main">
-      <div class="panel">
-        <h2>Türkiye Haritası Görünümü</h2>
-        <div id="map"></div>
-        <div class="detail-box" id="detailBox">Haritadaki bir ile tıklayın veya arama yapın.</div>
-        <div class="status-note" id="mapNote"></div>
-        <div class="status-note" id="colsInfo"></div>
-      </div>
-
-      <div class="panel">
-        <h2>Parti / Kategori Dağılımı</h2>
-        <canvas id="barChart" height="275"></canvas>
-        <div class="detail-box" id="summaryList"></div>
-      </div>
-    </section>
-
-    <section class="grid-sub">
-      <div class="panel">
-        <h2>İller</h2>
-        <div class="detail-box" id="ilList" style="max-height:280px;margin-top:0;"></div>
-      </div>
-      <div class="panel">
-        <h2>İlçeler</h2>
-        <div class="detail-box" id="ilceList" style="max-height:280px;margin-top:0;"></div>
-      </div>
-      <div class="panel">
-        <h2>Mahalleler / Köyler</h2>
-        <div class="detail-box" id="mahalleList" style="max-height:280px;margin-top:0;"></div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const statusEl = document.getElementById("statusText");
-    const colsEl = document.getElementById("colsInfo");
-
-    const FILES = {
-      dosya1: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1.csv",
-      dosya2: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2.csv"
-    };
-
-    const IL_KOORD = {
-      "ADANA": [37.0, 35.32], "ADIYAMAN": [37.76, 38.28], "AFYONKARAHİSAR": [38.75, 30.54], "AFYON": [38.75, 30.54],
-      "AĞRI": [39.72, 43.05], "AKSARAY": [38.37, 34.03], "AMASYA": [40.65, 35.83], "ANKARA": [39.93, 32.85],
-      "ANTALYA": [36.90, 30.71], "ARDAHAN": [41.11, 42.70], "ARTVİN": [41.18, 41.82], "AYDIN": [37.85, 27.84],
-      "BALIKESİR": [39.65, 27.88], "BARTIN": [41.63, 32.33], "BATMAN": [37.88, 41.13], "BAYBURT": [40.26, 40.23],
-      "BİLECİK": [40.14, 29.98], "BİNGÖL": [38.88, 40.50], "BİTLİS": [38.40, 42.11], "BOLU": [40.73, 31.61],
-      "BURDUR": [37.72, 30.29], "BURSA": [40.19, 29.06], "ÇANAKKALE": [40.15, 26.41], "ÇANKIRI": [40.60, 33.62],
-      "ÇORUM": [40.55, 34.95], "DENİZLİ": [37.78, 29.09], "DİYARBAKIR": [37.91, 40.24], "DÜZCE": [40.84, 31.16],
-      "EDİRNE": [41.68, 26.56], "ELAZIĞ": [38.67, 39.22], "ERZİNCAN": [39.75, 39.49], "ERZURUM": [39.90, 41.27],
-      "ESKİŞEHİR": [39.77, 30.52], "GAZİANTEP": [37.07, 37.38], "GİRESUN": [40.91, 38.39], "GÜMÜŞHANE": [40.46, 39.48],
-      "HAKKARİ": [37.57, 43.74], "HATAY": [36.40, 36.35], "IĞDIR": [39.92, 44.05], "ISPARTA": [37.76, 30.55],
-      "İSTANBUL": [41.01, 28.98], "İZMİR": [38.42, 27.14], "KAHRAMANMARAŞ": [37.58, 36.94], "KARABÜK": [41.20, 32.62],
-      "KARAMAN": [37.18, 33.23], "KARS": [40.60, 43.10], "KASTAMONU": [41.39, 33.78], "KAYSERİ": [38.73, 35.48],
-      "KIRIKKALE": [39.85, 33.51], "KIRKLARELİ": [41.73, 27.23], "KIRŞEHİR": [39.15, 34.16], "KİLİS": [36.72, 37.12],
-      "KOCAELİ": [40.85, 29.88], "KONYA": [37.87, 32.48], "KÜTAHYA": [39.42, 29.98], "MALATYA": [38.36, 38.31],
-      "MANİSA": [38.61, 27.43], "MARDİN": [37.31, 40.74], "MERSİN": [36.81, 34.64], "MUĞLA": [37.22, 28.36],
-      "MUŞ": [38.73, 41.49], "NEVŞEHİR": [38.62, 34.71], "NİĞDE": [37.97, 34.68], "ORDU": [40.98, 37.88],
-      "OSMANİYE": [37.07, 36.25], "RİZE": [41.02, 40.52], "SAKARYA": [40.76, 30.38], "SAMSUN": [41.29, 36.33],
-      "SİİRT": [37.93, 41.94], "SİNOP": [42.03, 35.15], "SİVAS": [39.75, 37.01], "ŞANLIURFA": [37.17, 38.79],
-      "ŞIRNAK": [37.52, 42.46], "TEKİRDAĞ": [40.98, 27.51], "TOKAT": [40.31, 36.55], "TRABZON": [41.00, 39.72],
-      "TUNCELİ": [39.11, 39.55], "UŞAK": [38.68, 29.41], "VAN": [38.50, 43.38], "YALOVA": [40.66, 29.28],
-      "YOZGAT": [39.82, 34.80], "ZONGULDAK": [41.46, 31.79]
-    };
-
-    const BOLGE_KOORD = {
-      "MARMARA": [40.85, 28.4], "EGE": [38.35, 27.9],
-      "İÇ ANADOLU": [39.15, 33.5], "IC ANADOLU": [39.15, 33.5],
-      "AKDENİZ": [36.95, 32.8], "AKDENIZ": [36.95, 32.8],
-      "KARADENİZ": [41.15, 36.5], "KARADENIZ": [41.15, 36.5],
-      "DOĞU ANADOLU": [39.35, 41.2], "DOGU ANADOLU": [39.35, 41.2],
-      "GÜNEYDOĞU ANADOLU": [37.35, 39.5], "GUNEYDOGU ANADOLU": [37.35, 39.5]
-    };
-
-    let allRecords = [];
-    let map = null;
-    let markersLayer = null;
-    let chart = null;
-
-    function trUpper(str) {
-      return String(str || "").trim().toLocaleUpperCase("tr-TR");
-    }
-
-    function parseNum(val) {
-      if (typeof val === "number") return isFinite(val) ? val : 0;
-      if (!val) return 0;
-      const cleaned = String(val).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
-      const n = parseFloat(cleaned);
-      return isFinite(n) ? n : 0;
-    }
-
-    function detectIlFromText(txt) {
-      const up = trUpper(txt);
-      if (IL_KOORD[up]) return up;
-      for (const il of Object.keys(IL_KOORD)) {
-        if (up.includes(il)) return il;
-      }
-      return "";
-    }
-
-    async function loadCsvOrSheet(url, sourceLabel) {
-      if (typeof XLSX === "undefined") {
-        return { rows: [], cols: [], error: `${sourceLabel}: XLSX kütüphanesi yüklenemedi` };
-      }
-      try {
-        const res = await fetch(encodeURI(url));
-        if (!res.ok) return { rows: [], cols: [], error: `${sourceLabel}: HTTP ${res.status}` };
-
-        const buf = await res.arrayBuffer();
-        const text = new TextDecoder("utf-8").decode(buf);
-        const sample = text.slice(0, 1024);
-        const semiCount = (sample.match(/;/g) || []).length;
-        const commaCount = (sample.match(/,/g) || []).length;
-
-        const wb = semiCount > commaCount
-          ? XLSX.read(text, { type: "string", FS: ";" })
-          : XLSX.read(buf, { type: "array" });
-
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
-        const cols = rows.length ? Object.keys(rows[0]) : [];
-
-        const mapped = rows.map((r) => {
-          const keys = Object.keys(r);
-          const ilKey = keys.find(k => /\bil\b|şehir|sehir|çevre|cevre|bölge|bolge/i.test(k));
-          const ilceKey = keys.find(k => /ilçe|ilce/i.test(k));
-          const mahKey = keys.find(k => /mahalle|mah\.|\bmah\b|köy|koy/i.test(k));
-          const catKey = keys.find(k => /parti|ittifak|aday|kategori|grup|seçim çevresi|secim cevresi/i.test(k))
-            || keys.find(k => ![ilKey, ilceKey, mahKey].includes(k) && typeof r[k] === "string" && isNaN(parseNum(r[k])))
-            || keys[0];
-          const numKey = keys.find(k => /oy|vekil|sayı|sayi|oran|toplam|değer|deger/i.test(k) && parseNum(r[k]) > 0)
-            || keys.find(k => ![ilKey, ilceKey, mahKey, catKey].includes(k) && parseNum(r[k]) > 0);
-
-          const rawIl = ilKey ? String(r[ilKey] ?? "").trim() : "";
-          const detectedIl = detectIlFromText(rawIl || Object.values(r).join(" "));
-          const ilVal = detectedIl || rawIl || "Belirtilmemiş";
-          const ilceVal = ilceKey ? String(r[ilceKey] ?? "").trim() : "";
-          const mahVal = mahKey ? String(r[mahKey] ?? "").trim() : "";
-
-          return {
-            source: sourceLabel,
-            raw: r,
-            il: ilVal,
-            ilce: ilceVal,
-            mahalle: mahVal,
-            category: String(r[catKey] ?? "").trim() || "Belirtilmemiş",
-            value: numKey ? parseNum(r[numKey]) : 1
-          };
-        }).filter(item => Object.values(item.raw).some(v => String(v).trim() !== ""));
-
-        return { rows: mapped, cols, error: null };
-      } catch (e) {
-        return { rows: [], cols: [], error: `${sourceLabel}: ${e.message}` };
-      }
-    }
-
-    function findCoord(ilName) {
-      const up = trUpper(ilName);
-      if (IL_KOORD[up]) return IL_KOORD[up];
-      for (const il of Object.keys(IL_KOORD)) {
-        if (up.includes(il)) return IL_KOORD[il];
-      }
-      for (const b of Object.keys(BOLGE_KOORD)) {
-        if (up.includes(b)) return BOLGE_KOORD[b];
-      }
-      return null;
-    }
-
-    function initMapSafe() {
-      if (typeof L === "undefined") {
-        document.getElementById("mapNote").textContent = "Harita kütüphanesi yüklenemedi; veriler listelerde ve grafikte gösteriliyor.";
-        return;
-      }
-      try {
-        map = L.map("map").setView([39.0, 35.2], 5.6);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "&copy; OpenStreetMap"
-        }).addTo(map);
-        markersLayer = L.layerGroup().addTo(map);
-      } catch (e) {
-        document.getElementById("mapNote").textContent = `Harita başlatılamadı: ${e.message}`;
-      }
-    }
-
-    function updateIlceOptions(selectedIl) {
-      const ilceSel = document.getElementById("ilceSelect");
-      const current = ilceSel.value;
-      const ilceler = [...new Set(
-        allRecords
-          .filter(x => selectedIl === "ALL" || x.il === selectedIl)
-          .map(x => x.ilce)
-          .filter(Boolean)
-      )].sort((a, b) => a.localeCompare(b, "tr"));
-
-      ilceSel.innerHTML = `<option value="ALL">Tüm İlçeler (${ilceler.length})</option>` +
-        ilceler.map(i => `<option value="${i}">${i}</option>`).join("");
-      if (ilceler.includes(current)) ilceSel.value = current;
-      else ilceSel.value = "ALL";
-    }
-
-    function renderDashboard() {
-      const ds = document.getElementById("datasetSelect").value;
-      const ilF = document.getElementById("ilSelect").value;
-      const ilceF = document.getElementById("ilceSelect").value;
-      const q = trUpper(document.getElementById("searchInput").value);
-
-      const filtered = allRecords.filter(item => {
-        if (ds !== "all" && item.source !== ds) return false;
-        if (ilF !== "ALL" && item.il !== ilF) return false;
-        if (ilceF !== "ALL" && item.ilce !== ilceF) return false;
-        if (q) {
-          const blob = trUpper(`${item.il} ${item.ilce} ${item.mahalle} ${item.category} ${Object.values(item.raw).join(" ")}`);
-          if (!blob.includes(q)) return false;
-        }
-        return true;
-      });
-
-      const ilMap = {};
-      const ilceMap = {};
-      const mahMap = {};
-      const catMap = {};
-      let totalVal = 0;
-
-      filtered.forEach(x => {
-        totalVal += x.value;
-        if (x.il && x.il !== "Belirtilmemiş") ilMap[x.il] = (ilMap[x.il] || 0) + x.value;
-        if (x.ilce) ilceMap[x.ilce] = (ilceMap[x.ilce] || 0) + x.value;
-        if (x.mahalle) mahMap[x.mahalle] = (mahMap[x.mahalle] || 0) + x.value;
-        catMap[x.category] = (catMap[x.category] || 0) + x.value;
-      });
-
-      const illerSorted = Object.entries(ilMap).sort((a, b) => b[1] - a[1]);
-      const ilcelerSorted = Object.entries(ilceMap).sort((a, b) => b[1] - a[1]);
-      const mahallelerSorted = Object.entries(mahMap).sort((a, b) => b[1] - a[1]);
-      const catsSorted = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
-
-      document.getElementById("kpiRows").textContent = filtered.length.toLocaleString("tr-TR");
-      document.getElementById("kpiLocations").textContent =
-        `${illerSorted.length} · ${ilcelerSorted.length} · ${mahallelerSorted.length}`;
-      document.getElementById("kpiLocSub").textContent =
-        `${illerSorted.length} İl · ${ilcelerSorted.length} İlçe · ${mahallelerSorted.length} Mahalle`;
-      document.getElementById("kpiTotalVal").textContent = totalVal.toLocaleString("tr-TR");
-      document.getElementById("kpiTop").textContent = catsSorted[0] ? catsSorted[0][0] : "-";
-      document.getElementById("kpiTopSub").textContent = catsSorted[0]
-        ? `Toplam: ${catsSorted[0][1].toLocaleString("tr-TR")}`
-        : "Veri yok";
-
-      // Haritada illeri işaretle
-      let mappedCount = 0;
-      if (markersLayer) {
-        markersLayer.clearLayers();
-        illerSorted.forEach(([ilAd, val]) => {
-          const coord = findCoord(ilAd);
-          if (!coord) return;
-          mappedCount++;
-          const radius = Math.max(7, Math.min(24, Math.sqrt(val) / 40 || 9));
-          const marker = L.circleMarker(coord, {
-            radius,
-            color: "#1d4ed8",
-            weight: 2,
-            fillColor: "#2563eb",
-            fillOpacity: 0.65
-          }).bindPopup(`<strong>${ilAd}</strong><br/>Toplam: ${val.toLocaleString("tr-TR")}`);
-
-          marker.on("click", () => {
-            document.getElementById("ilSelect").value = ilAd;
-            updateIlceOptions(ilAd);
-            renderDashboard();
-          });
-          marker.addTo(markersLayer);
-        });
-        document.getElementById("mapNote").textContent =
-          `${mappedCount} il haritada işaretlendi. İle tıklayarak filtreleyebilirsiniz.`;
-      }
-
-      // Grafik
-      const topChart = catsSorted.slice(0, 10);
-      if (typeof Chart !== "undefined") {
-        if (chart) chart.destroy();
-        chart = new Chart(document.getElementById("barChart"), {
-          type: "bar",
-          data: {
-            labels: topChart.map(x => x[0]),
-            datasets: [{
-              label: "Toplam Değer",
-              data: topChart.map(x => x[1]),
-              backgroundColor: "#2563eb",
-              borderRadius: 6
-            }]
-          },
-          options: {
-            responsive: true,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true } }
-          }
-        });
-      }
-
-      document.getElementById("summaryList").innerHTML = catsSorted.slice(0, 12).map(([k, v]) =>
-        `<div class="detail-row"><span>${k}</span><strong>${v.toLocaleString("tr-TR")}</strong></div>`
-      ).join("") || "Gösterilecek kayıt bulunamadı.";
-
-      document.getElementById("ilList").innerHTML = illerSorted.slice(0, 80).map(([k, v]) =>
-        `<div class="detail-row"><span>${k}</span><strong>${v.toLocaleString("tr-TR")}</strong></div>`
-      ).join("") || "CSV sütunlarında il alanı bulunamadı veya boş.";
-
-      document.getElementById("ilceList").innerHTML = ilcelerSorted.slice(0, 80).map(([k, v]) =>
-        `<div class="detail-row"><span>${k}</span><strong>${v.toLocaleString("tr-TR")}</strong></div>`
-      ).join("") || "CSV sütunlarında ilçe alanı bulunamadı veya boş.";
-
-      document.getElementById("mahalleList").innerHTML = mahallelerSorted.slice(0, 100).map(([k, v]) =>
-        `<div class="detail-row"><span>${k}</span><strong>${v.toLocaleString("tr-TR")}</strong></div>`
-      ).join("") || "CSV sütunlarında mahalle/köy alanı bulunamadı veya boş.";
-
-      const sampleRows = filtered.slice(0, 15).map(it => {
-        const parts = Object.entries(it.raw)
-          .filter(([_, val]) => String(val).trim() !== "")
-          .map(([k, val]) => `<b>${k}:</b> ${val}`)
-          .join(" · ");
-        return `<div class="detail-row"><span>${parts}</span></div>`;
-      }).join("");
-      document.getElementById("detailBox").innerHTML = sampleRows || "Eşleşen kayıt bulunamadı.";
-    }
-
-    (async function boot() {
-      initMapSafe();
-      statusEl.textContent = "CSV dosyaları okunuyor...";
-
-      const [r1, r2] = await Promise.all([
-        loadCsvOrSheet(FILES.dosya1, "dosya1"),
-        loadCsvOrSheet(FILES.dosya2, "dosya2")
-      ]);
-
-      allRecords = [...r1.rows, ...r2.rows];
-      const detectedCols = [...new Set([...r1.cols, ...r2.cols])];
-      const errors = [r1.error, r2.error].filter(Boolean);
-
-      statusEl.textContent =
-        `Dosya-1: ${r1.rows.length} satır · Dosya-2: ${r2.rows.length} satır` +
-        (errors.length ? ` · ${errors.join(" | ")}` : "");
-
-      colsEl.textContent = detectedCols.length
-        ? `Algılanan CSV sütunları: ${detectedCols.join(", ")}`
-        : "";
-
-      const iller = [...new Set(allRecords.map(x => x.il).filter(i => i && i !== "Belirtilmemiş"))]
-        .sort((a, b) => a.localeCompare(b, "tr"));
-      const ilSel = document.getElementById("ilSelect");
-      iller.forEach(il => {
-        const opt = document.createElement("option");
-        opt.value = il;
-        opt.textContent = il;
-        ilSel.appendChild(opt);
-      });
-
-      updateIlceOptions("ALL");
-
-      document.getElementById("ilSelect").addEventListener("change", (e) => {
-        updateIlceOptions(e.target.value);
-        renderDashboard();
-      });
-      ["datasetSelect", "ilceSelect", "searchInput"].forEach(id => {
-        document.getElementById(id).addEventListener("input", renderDashboard);
-        document.getElementById(id).addEventListener("change", renderDashboard);
-      });
-
-      renderDashboard();
-    })();
-  </script>
-</body>
-</html>
+      align-items: baseline;
+      gap
