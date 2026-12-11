@@ -5,12 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2023 Seçim Sonuçları — Haritalı Dashboard</title>
 
-  <!-- SheetJS (Excel Okuyucu) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <!-- Leaflet (Harita) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Chart.js (Grafik) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
@@ -32,15 +29,15 @@
     header {
       background: #0f172a;
       color: #fff;
-      padding: 20px 28px;
+      padding: 18px 24px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
-    header h1 { margin: 0; font-size: 20px; }
-    header p { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+    header h1 { margin: 0; font-size: 19px; }
+    header p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
 
     .controls {
       display: flex;
@@ -60,7 +57,7 @@
 
     main {
       max-width: 1360px;
-      margin: 24px auto;
+      margin: 22px auto;
       padding: 0 20px 40px;
     }
 
@@ -74,16 +71,15 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 18px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      padding: 16px 18px;
     }
-    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-    .kpi .value { font-size: 24px; font-weight: 700; margin-top: 6px; }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    .kpi .value { font-size: 23px; font-weight: 700; margin-top: 6px; }
     .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
     .grid-main {
       display: grid;
-      grid-template-columns: 1.45fr 1fr;
+      grid-template-columns: 1.4fr 1fr;
       gap: 20px;
     }
     @media (max-width: 980px) {
@@ -95,19 +91,12 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-    .panel h2 {
-      margin: 0 0 12px;
-      font-size: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .panel h2 { margin: 0 0 12px; font-size: 16px; }
 
     #map {
       width: 100%;
-      height: 460px;
+      height: 440px;
       border-radius: 10px;
       border: 1px solid var(--border);
       z-index: 1;
@@ -126,23 +115,19 @@
     .detail-row {
       display: flex;
       justify-content: space-between;
+      gap: 12px;
       padding: 5px 0;
       border-bottom: 1px dashed #e2e8f0;
     }
     .detail-row:last-child { border-bottom: none; }
-
-    .status-note {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 8px;
-    }
+    .status-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>2023 Milletvekili Bölge Bazlı Seçim Dashboard</h1>
-      <p id="statusText">Excel dosyaları yükleniyor...</p>
+      <p id="statusText">Başlatılıyor...</p>
     </div>
     <div class="controls">
       <select id="datasetSelect">
@@ -172,7 +157,7 @@
       <div class="kpi">
         <div class="label">Toplam Sayısal Değer</div>
         <div class="value" id="kpiTotalVal">-</div>
-        <div class="sub" id="kpiValLabel">Oy / Vekil / Değer toplamı</div>
+        <div class="sub">Seçili verilerdeki sayısal toplam</div>
       </div>
       <div class="kpi">
         <div class="label">Öne Çıkan Kalem</div>
@@ -185,15 +170,13 @@
       <div class="panel">
         <h2>Türkiye Haritası Görünümü</h2>
         <div id="map"></div>
-        <div class="detail-box" id="detailBox">
-          Haritadaki bir ile/bölgeye tıklayın veya arama kutusunu kullanın.
-        </div>
+        <div class="detail-box" id="detailBox">Haritadaki bir noktaya tıklayın veya arama yapın.</div>
         <div class="status-note" id="mapNote"></div>
       </div>
 
       <div class="panel">
         <h2>Dağılım Grafiği</h2>
-        <canvas id="barChart" height="300"></canvas>
+        <canvas id="barChart" height="290"></canvas>
         <div class="detail-box" id="summaryList"></div>
       </div>
     </section>
@@ -205,7 +188,6 @@
       dosya2: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2.xlsx"
     };
 
-    // Türkiye illeri yaklaşık merkez koordinatları
     const IL_KOORD = {
       "ADANA": [37.0, 35.32], "ADIYAMAN": [37.76, 38.28], "AFYONKARAHİSAR": [38.75, 30.54], "AFYON": [38.75, 30.54],
       "AĞRI": [39.72, 43.05], "AKSARAY": [38.37, 34.03], "AMASYA": [40.65, 35.83], "ANKARA": [39.93, 32.85],
@@ -231,4 +213,10 @@
     };
 
     const BOLGE_KOORD = {
-      "
+      "MARMARA": [40.85, 28.4],
+      "EGE": [38.35, 27.9],
+      "İÇ ANADOLU": [39.15, 33.5], "IC ANADOLU": [39.15, 33.5],
+      "AKDENİZ": [36.95, 32.8], "AKDENIZ": [36.95, 32.8],
+      "KARADENİZ": [41.15, 36.5], "KARADENIZ": [41.15, 36.5],
+      "DOĞU ANADOLU": [39.35, 41.2], "DOGU ANADOLU": [39.35, 41.2],
+      "GÜNEYDOĞU ANADOLU": [37.35,
