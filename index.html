@@ -3,11 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2023 Seçim Sonuçları — İl ve İlçe Matris Dashboard</title>
-
+  <title>2023 Seçim Sonuçları — İl ve İlçe Dashboard</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
     :root {
@@ -18,297 +15,318 @@
       --border: #cbd5e1;
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.4;
     }
 
     header {
       background: #0f172a;
       color: #ffffff;
-      padding: 18px 24px;
+      padding: 14px 20px;
       border-bottom: 1px solid #1e293b;
     }
     header h1 {
       margin: 0;
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 700;
     }
     header p {
-      margin: 4px 0 0;
-      font-size: 13px;
+      margin: 3px 0 0;
+      font-size: 12px;
       color: #cbd5e1;
     }
 
-    .filters-wrap {
-      max-width: 1460px;
-      margin: 16px auto 0;
-      padding: 0 20px;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-    }
-    @media (max-width: 1120px) {
-      .filters-wrap { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (max-width: 640px) {
-      .filters-wrap { grid-template-columns: 1fr; }
+    .page-container {
+      width: 100%;
+      max-width: 100%;
+      padding: 12px 16px 24px;
     }
 
-    .filter-card {
+    .filters-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 1050px) {
+      .filters-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .filters-bar { grid-template-columns: 1fr; }
+    }
+
+    .filter-box {
       background: var(--card);
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 10px 12px;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 0;
     }
-    .filter-card label {
+    .filter-box label {
       display: block;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     select, input {
       width: 100%;
-      height: 36px;
-      padding: 0 10px;
-      border-radius: 8px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 6px;
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
-      font-size: 13px;
+      font-size: 12.5px;
+      min-width: 0;
     }
     select:disabled {
       background: #f8fafc;
       color: #94a3b8;
     }
 
-    main {
-      max-width: 1460px;
-      margin: 16px auto 44px;
-      padding: 0 20px;
-    }
-    .top-grid {
+    .main-grid {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 18px;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
+      gap: 14px;
       align-items: start;
+      width: 100%;
     }
     @media (max-width: 1024px) {
-      .top-grid { grid-template-columns: 1fr; }
+      .main-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
-    .panel {
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card {
       background: var(--card);
       border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 18px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+      min-width: 0;
     }
-    .panel-head {
+
+    .card-head {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap: 12px;
-      margin-bottom: 12px;
-      padding-bottom: 10px;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
       border-bottom: 1px solid #f1f5f9;
+      flex-wrap: wrap;
     }
-    .panel-head h2 {
+    .card-head h2 {
       margin: 0;
-      font-size: 17px;
+      font-size: 15px;
       font-weight: 700;
     }
-    .panel-head span {
-      font-size: 12px;
+    .card-head span {
+      font-size: 11.5px;
       color: var(--muted);
     }
 
-    .map-stage {
-      background: #f4f5f7;
+    .map-box {
+      position: relative;
+      background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 10px;
+      border-radius: 10px;
+      padding: 8px;
+      overflow: hidden;
     }
-    #map {
+    #trMapSvg {
       width: 100%;
-      height: 430px;
-      border-radius: 8px;
-      background: #f4f5f7;
-      z-index: 1;
+      height: 330px;
+      display: block;
+      user-select: none;
     }
-    .leaflet-container {
-      background: #f4f5f7 !important;
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    .map-province-rect {
+      stroke: #ffffff;
+      stroke-width: 1.4;
+      cursor: pointer;
+      transition: opacity 0.15s ease, stroke-width 0.15s ease;
     }
-
-    .city-label {
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      color: #ffffff;
-      font-size: 10px;
+    .map-province-rect:hover {
+      stroke: #0f172a;
+      stroke-width: 2.2;
+      opacity: 0.92;
+    }
+    .map-province-label {
+      font-size: 7.5px;
       font-weight: 700;
-      text-shadow:
-        -1px -1px 0 rgba(15, 23, 42, 0.75),
-         1px -1px 0 rgba(15, 23, 42, 0.75),
-        -1px  1px 0 rgba(15, 23, 42, 0.75),
-         1px  1px 0 rgba(15, 23, 42, 0.75),
-         0px  1px 2px rgba(0, 0, 0, 0.65);
+      fill: #ffffff;
       pointer-events: none;
-      white-space: nowrap;
-      text-align: center;
+      dominant-baseline: central;
+      text-anchor: middle;
+      paint-order: stroke;
+      stroke: rgba(15, 23, 42, 0.75);
+      stroke-width: 1.6px;
     }
 
-    .fixed-legend {
+    .map-tooltip {
+      position: fixed;
+      z-index: 9999;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      pointer-events: none;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      white-space: nowrap;
+    }
+
+    .legend-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 16px;
-      margin-top: 12px;
-      padding-top: 10px;
+      gap: 14px;
+      margin-top: 8px;
+      padding-top: 8px;
       border-top: 1px solid #e2e8f0;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: #334155;
     }
-    .legend-chip {
+    .legend-item {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       cursor: pointer;
-      user-select: none;
     }
-    .legend-box {
-      width: 14px;
-      height: 14px;
+    .legend-sq {
+      width: 12px;
+      height: 12px;
       border-radius: 2px;
       display: inline-block;
-      flex-shrink: 0;
     }
 
-    .below-map-card {
-      margin-top: 16px;
-      background: var(--card);
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      padding: 16px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-    .matrix-wrap {
-      max-height: 420px;
+    .table-scroll {
+      width: 100%;
+      max-height: 310px;
       overflow: auto;
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      background: #ffffff;
+      border-radius: 8px;
     }
-    table.matrix-table {
+    table.result-matrix {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12px;
+      font-size: 11.5px;
     }
-    table.matrix-table th,
-    table.matrix-table td {
-      padding: 8px 9px;
-      border-bottom: 1px solid #e2e8f0;
+    table.result-matrix th,
+    table.result-matrix td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #eef2f6;
       border-right: 1px solid #f1f5f9;
       text-align: center;
       white-space: nowrap;
     }
-    table.matrix-table th.sticky-col,
-    table.matrix-table td.sticky-col {
-      position: sticky;
-      left: 0;
-      text-align: left;
-      font-weight: 700;
-      z-index: 2;
-      background: #ffffff;
-    }
-    table.matrix-table th {
+    table.result-matrix th {
       position: sticky;
       top: 0;
       background: #f8fafc;
       color: #0f172a;
       font-weight: 700;
+      z-index: 2;
+    }
+    table.result-matrix th.col-name,
+    table.result-matrix td.col-name {
+      position: sticky;
+      left: 0;
+      text-align: left;
+      font-weight: 700;
+      background: #ffffff;
       z-index: 3;
     }
-    table.matrix-table th.sticky-col {
+    table.result-matrix th.col-name {
       z-index: 4;
       background: #f1f5f9;
     }
-    table.matrix-table tr.clickable-row {
+    table.result-matrix tr.row-click {
       cursor: pointer;
     }
-    table.matrix-table tr.clickable-row:hover td:not(.winner-cell) {
+    table.result-matrix tr.row-click:hover td:not(.win-cell) {
       background: #f8fafc;
     }
-    td.winner-cell {
+    td.win-cell {
       font-weight: 700;
     }
 
-    .kpi-strip {
+    .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
-    @media (max-width: 600px) {
-      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
-    }
-    .kpi-box {
+    .kpi-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 9px 10px;
+      border-radius: 8px;
+      padding: 8px 10px;
     }
-    .kpi-label {
-      font-size: 11px;
+    .kpi-title {
+      font-size: 10.5px;
       color: var(--muted);
       font-weight: 600;
     }
-    .kpi-val {
-      font-size: 15px;
+    .kpi-num {
+      font-size: 14px;
       font-weight: 700;
       margin-top: 2px;
     }
 
-    .item-row {
-      padding: 9px 12px;
+    .party-list {
+      max-height: 610px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .party-item {
+      padding: 8px 10px;
       border: 1px solid #eef2f6;
-      border-radius: 10px;
-      margin-bottom: 7px;
+      border-radius: 8px;
+      margin-bottom: 6px;
       background: #fafbfd;
     }
-    .item-top {
+    .party-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 5px;
+      gap: 8px;
+      margin-bottom: 4px;
     }
-    .item-name {
-      font-size: 13.5px;
+    .party-label {
+      font-size: 12.5px;
       font-weight: 600;
     }
-    .item-right {
+    .party-stats {
       text-align: right;
     }
-    .item-pct {
-      font-size: 14.5px;
+    .party-pct {
+      font-size: 13px;
       font-weight: 700;
     }
-    .item-num {
-      font-size: 11.5px;
+    .party-votes {
+      font-size: 11px;
       color: var(--muted);
     }
-    .bar-bg {
+    .bar-track {
       width: 100%;
-      height: 6px;
+      height: 5px;
       background: #e2e8f0;
       border-radius: 999px;
       overflow: hidden;
@@ -317,9 +335,8 @@
       height: 100%;
       border-radius: 999px;
     }
-    .note {
-      margin-top: 10px;
-      font-size: 12px;
+    .muted-note {
+      font-size: 11.5px;
       color: var(--muted);
     }
   </style>
@@ -328,82 +345,84 @@
   <header>
     <div>
       <h1>2023 Milletvekili Bölge Bazlı Seçim Sonuçları</h1>
-      <p id="statusText">CSV dosyaları okunuyor...</p>
+      <p id="statusText">CSV dosyaları yükleniyor...</p>
     </div>
   </header>
 
-  <section class="filters-wrap">
-    <div class="filter-card">
-      <label for="datasetSelect">Dosya Seçimi</label>
-      <select id="datasetSelect">
-        <option value="all">İki Dosya Birlikte</option>
-        <option value="dosya1">Sonuçlar-1</option>
-        <option value="dosya2">Sonuçlar-2</option>
-      </select>
-    </div>
+  <div class="map-tooltip" id="mapTooltip"></div>
 
-    <div class="filter-card">
-      <label for="ilSelect">İl (D Sütunu)</label>
-      <select id="ilSelect">
-        <option value="ALL">Tüm Türkiye</option>
-      </select>
-    </div>
-
-    <div class="filter-card">
-      <label for="ilceSelect">İlçe (E Sütunu)</label>
-      <select id="ilceSelect" disabled>
-        <option value="ALL">Önce il seçin</option>
-      </select>
-    </div>
-
-    <div class="filter-card">
-      <label for="mahalleSelect">Mahalle / Köy / Birim (F Sütunu)</label>
-      <select id="mahalleSelect" disabled>
-        <option value="ALL">Önce ilçe seçin</option>
-      </select>
-    </div>
-
-    <div class="filter-card">
-      <label for="statuSelect">Statü (H) &amp; Ara</label>
-      <div style="display:flex; gap:6px;">
-        <select id="statuSelect" style="width:46%;">
-          <option value="ALL">Tümü</option>
+  <div class="page-container">
+    <section class="filters-bar">
+      <div class="filter-box">
+        <label for="datasetSelect">Dosya Seçimi</label>
+        <select id="datasetSelect">
+          <option value="all">İki Dosya Birlikte</option>
+          <option value="dosya1">Sonuçlar-1</option>
+          <option value="dosya2">Sonuçlar-2</option>
         </select>
-        <input id="searchInput" type="text" placeholder="Ara..." style="width:54%;" />
       </div>
-    </div>
-  </section>
 
-  <main>
-    <div class="top-grid">
-      <div>
-        <div class="panel">
-          <div class="panel-head">
+      <div class="filter-box">
+        <label for="ilSelect">İl (D Sütunu)</label>
+        <select id="ilSelect">
+          <option value="ALL">Tüm Türkiye</option>
+        </select>
+      </div>
+
+      <div class="filter-box">
+        <label for="ilceSelect">İlçe (E Sütunu)</label>
+        <select id="ilceSelect" disabled>
+          <option value="ALL">Önce il seçin</option>
+        </select>
+      </div>
+
+      <div class="filter-box">
+        <label for="mahalleSelect">Mahalle / Köy / Birim (F Sütunu)</label>
+        <select id="mahalleSelect" disabled>
+          <option value="ALL">Önce ilçe seçin</option>
+        </select>
+      </div>
+
+      <div class="filter-box">
+        <label for="statuSelect">Statü (H) &amp; Ara</label>
+        <div style="display:flex; gap:5px;">
+          <select id="statuSelect" style="width:45%;">
+            <option value="ALL">Tümü</option>
+          </select>
+          <input id="searchInput" type="text" placeholder="Ara..." style="width:55%;" />
+        </div>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <div class="left-col">
+        <div class="card">
+          <div class="card-head">
             <h2>Türkiye Haritası</h2>
-            <span id="mapInfo">İl sınırları yükleniyor...</span>
+            <span id="mapInfo">İle tıklayarak filtreleyin</span>
           </div>
 
-          <div class="map-stage">
-            <div id="map"></div>
-            <div class="fixed-legend" id="fixedLegend">
-              <span class="legend-chip" data-party="AK PARTİ"><span class="legend-box" style="background:#f5b82e;"></span>AK PARTİ</span>
-              <span class="legend-chip" data-party="MHP"><span class="legend-box" style="background:#7f1422;"></span>MHP</span>
-              <span class="legend-chip" data-party="CHP"><span class="legend-box" style="background:#e3262e;"></span>CHP</span>
-              <span class="legend-chip" data-party="İYİ PARTİ"><span class="legend-box" style="background:#29b6e6;"></span>İYİ PARTİ</span>
-              <span class="legend-chip" data-party="DEM PARTİ"><span class="legend-box" style="background:#8b2fc9;"></span>DEM PARTİ</span>
-              <span class="legend-chip" data-party="DİĞER"><span class="legend-box" style="background:#9ea4ab;"></span>DİĞER</span>
+          <div class="map-box">
+            <svg id="trMapSvg" viewBox="0 0 800 330" preserveAspectRatio="xMidYMid meet" aria-label="Türkiye Haritası"></svg>
+            <div class="legend-row" id="legendRow">
+              <span class="legend-item" data-party="AK PARTİ"><span class="legend-sq" style="background:#f5b82e;"></span>AK PARTİ</span>
+              <span class="legend-item" data-party="MHP"><span class="legend-sq" style="background:#7f1422;"></span>MHP</span>
+              <span class="legend-item" data-party="CHP"><span class="legend-sq" style="background:#e3262e;"></span>CHP</span>
+              <span class="legend-item" data-party="İYİ PARTİ"><span class="legend-sq" style="background:#29b6e6;"></span>İYİ PARTİ</span>
+              <span class="legend-item" data-party="DEM PARTİ"><span class="legend-sq" style="background:#8b2fc9;"></span>DEM PARTİ</span>
+              <span class="legend-item" data-party="DİĞER"><span class="legend-sq" style="background:#9ea4ab;"></span>DİĞER</span>
             </div>
           </div>
-          <div class="note" id="metaSummary"></div>
+          <div class="muted-note" id="metaSummary" style="margin-top:6px;"></div>
         </div>
 
-        <div class="below-map-card">
-          <div class="panel-head">
+        <div class="card">
+          <div class="card-head">
             <h2 id="matrixTitle">Şehir Bazlı Seçim Sonuçları (%)</h2>
-            <span id="matrixSub">Satıra tıklayarak seçimi daraltabilirsiniz</span>
+            <span id="matrixSub">Türkiye seçiliyken iller, il seçiliyken ilçeler gösterilir</span>
           </div>
-          <div class="matrix-wrap">
-            <table class="matrix-table">
+          <div class="table-scroll">
+            <table class="result-matrix">
               <thead id="matrixThead"></thead>
               <tbody id="matrixTbody"></tbody>
             </table>
@@ -411,47 +430,48 @@
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-head">
-          <h2 id="resultTitle">Türkiye Geneli</h2>
-          <span id="resultSub">Satır sonuçları hazırlanıyor...</span>
-        </div>
+      <div class="right-col">
+        <div class="card">
+          <div class="card-head">
+            <h2 id="resultTitle">Türkiye Geneli</h2>
+            <span id="resultSub">Satır sonuçları</span>
+          </div>
 
-        <div class="kpi-strip">
-          <div class="kpi-box">
-            <div class="kpi-label">Sandık Sayısı (I)</div>
-            <div class="kpi-val" id="kpiSandik">-</div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-title">Sandık Sayısı (I)</div>
+              <div class="kpi-num" id="kpiSandik">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-title">Kayıtlı Seçmen (J)</div>
+              <div class="kpi-num" id="kpiKayitli">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-title">Oy Kullanan (K)</div>
+              <div class="kpi-num" id="kpiKullanilan">-</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-title">Geçerli Oy (L)</div>
+              <div class="kpi-num" id="kpiGecerli">-</div>
+            </div>
           </div>
-          <div class="kpi-box">
-            <div class="kpi-label">Kayıtlı Seçmen (J)</div>
-            <div class="kpi-val" id="kpiKayitli">-</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">Oy Kullanan (K)</div>
-            <div class="kpi-val" id="kpiKullanilan">-</div>
-          </div>
-          <div class="kpi-box">
-            <div class="kpi-label">Geçerli Oy (L)</div>
-            <div class="kpi-val" id="kpiGecerli">-</div>
-          </div>
-        </div>
 
-        <div id="breakdownList"></div>
+          <div class="party-list" id="breakdownList"></div>
+        </div>
       </div>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <script>
     (function () {
       const statusEl = document.getElementById("statusText");
       const metaSummaryEl = document.getElementById("metaSummary");
+      const tooltipEl = document.getElementById("mapTooltip");
 
       const FILES = {
         dosya1: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-1.csv",
         dosya2: "./2023 Milletvekili Bölge Bazlı Seçim Sonuçları-2.csv"
       };
-
-      const GEOJSON_URL = "https://raw.githubusercontent.com/cihadturkiye/tr-geojson/master/geo/tr-cities-utf8.json";
 
       const PARTY_COLORS = {
         "AK PARTİ": "#f5b82e",
@@ -464,12 +484,39 @@
       const EXTRA_COLORS = ["#0d9488", "#ea580c", "#4f46e5", "#db2777", "#65a30d", "#0284c7"];
       const dynamicPartyColors = {};
 
+      // Yaklaşık coğrafi koordinatlara dayalı (lon, lat) 81 il yerleşimi
+      const TR_CITIES_LAYOUT = [
+        ["EDİRNE", 26.55, 41.68], ["KIRKLARELİ", 27.22, 41.73], ["TEKİRDAĞ", 27.51, 40.98],
+        ["İSTANBUL", 28.98, 41.04], ["ÇANAKKALE", 26.41, 40.15], ["BALIKESİR", 27.88, 39.65],
+        ["BURSA", 29.06, 40.19], ["YALOVA", 29.27, 40.65], ["KOCAELİ", 29.92, 40.77],
+        ["SAKARYA", 30.40, 40.75], ["DÜZCE", 31.16, 40.84], ["ZONGULDAK", 31.79, 41.45],
+        ["BARTIN", 32.33, 41.63], ["KASTAMONU", 33.78, 41.39], ["SİNOP", 35.15, 42.02],
+        ["ÇANKIRI", 33.62, 40.60], ["BOLU", 31.61, 40.73], ["ANKARA", 32.85, 39.93],
+        ["ESKİŞEHİR", 30.52, 39.77], ["BİLECİK", 29.98, 40.14], ["KÜTAHYA", 29.98, 39.42],
+        ["MANİSA", 27.43, 38.61], ["İZMİR", 27.14, 38.42], ["AYDIN", 27.84, 37.85],
+        ["MUĞLA", 28.36, 37.21], ["DENİZLİ", 29.08, 37.78], ["UŞAK", 29.41, 38.68],
+        ["AFYONKARAHİSAR", 30.54, 38.75], ["ISPARTA", 30.55, 37.76], ["BURDUR", 30.29, 37.72],
+        ["ANTALYA", 30.71, 36.90], ["KARAMAN", 33.22, 37.18], ["KONYA", 32.49, 37.87],
+        ["AKSARAY", 34.03, 38.37], ["KIRŞEHİR", 34.16, 39.15], ["KIRIKKALE", 33.51, 39.85],
+        ["YOZGAT", 34.81, 39.82], ["ÇORUM", 34.95, 40.55], ["AMASYA", 35.83, 40.65],
+        ["SAMSUN", 36.33, 41.29], ["TOKAT", 36.55, 40.31], ["SİVAS", 37.02, 39.75],
+        ["NEVŞEHİR", 34.71, 38.62], ["NİĞDE", 34.68, 37.97], ["KAYSERİ", 35.48, 38.73],
+        ["MERSİN", 34.64, 36.81], ["ADANA", 35.32, 37.00], ["OSMANİYE", 36.25, 37.07],
+        ["HATAY", 36.16, 36.20], ["GAZİANTEP", 37.38, 37.07], ["KİLİS", 37.12, 36.72],
+        ["KAHRAMANMARAŞ", 36.93, 37.58], ["ADIYAMAN", 38.28, 37.76], ["MALATYA", 38.34, 38.35],
+        ["ELAZIĞ", 39.22, 38.67], ["TUNCELİ", 39.55, 39.11], ["ERZİNCAN", 39.49, 39.75],
+        ["GÜMÜŞHANE", 39.48, 40.46], ["BAYBURT", 40.23, 40.26], ["TRABZON", 39.72, 41.00],
+        ["GİRESUN", 38.39, 40.91], ["ORDU", 37.88, 40.98], ["RİZE", 40.52, 41.02],
+        ["ARTVİN", 41.82, 41.18], ["ARDAHAN", 42.70, 41.11], ["KARS", 43.10, 40.60],
+        ["AĞRI", 43.05, 39.72], ["IĞDIR", 44.04, 39.92], ["ERZURUM", 41.27, 39.90],
+        ["BİNGÖL", 40.50, 38.88], ["MUŞ", 41.49, 38.73], ["BİTLİS", 42.11, 38.40],
+        ["DİYARBAKIR", 40.24, 37.91], ["BATMAN", 41.13, 37.88], ["SİİRT", 41.94, 37.93],
+        ["ŞIRNAK", 42.46, 37.52], ["HAKKARİ", 43.74, 37.57], ["MARDİN", 40.73, 37.31],
+        ["ŞANLIURFA", 38.79, 37.16]
+      ];
+
       let allRecords = [];
       let allPartyNames = [];
-      let map = null;
-      let geoLayer = null;
-      let labelsLayer = null;
-      let geoData = null;
       let ilMapWinners = {};
       let ilMapVotes = {};
 
@@ -574,115 +621,80 @@
       function decodeBufferSmart(buf) {
         let winText = "";
         let utfText = "";
-        try {
-          utfText = new TextDecoder("utf-8").decode(buf);
-        } catch (_) {}
-        try {
-          winText = new TextDecoder("windows-1254").decode(buf);
-        } catch (_) {}
-
+        try { utfText = new TextDecoder("utf-8").decode(buf); } catch (_) {}
+        try { winText = new TextDecoder("windows-1254").decode(buf); } catch (_) {}
         if (winText && winText.indexOf("\uFFFD") === -1) return winText;
         if (utfText && utfText.indexOf("\uFFFD") === -1) return utfText;
         return winText || utfText || "";
       }
 
-      function initMap() {
-        try {
-          if (typeof L === "undefined") {
-            document.getElementById("mapInfo").textContent = "Harita kütüphanesi yüklenemedi";
-            return;
-          }
-          map = L.map("map", {
-            zoomSnap: 0.25,
-            attributionControl: false
-          }).setView([39.05, 35.2], 5.65);
+      function renderTrSvgMap() {
+        const svg = document.getElementById("trMapSvg");
+        if (!svg) return;
 
-          labelsLayer = L.layerGroup().addTo(map);
-        } catch (_) {
-          document.getElementById("mapInfo").textContent = "Harita başlatılamadı";
+        // lon: 25.8 .. 44.8 -> x: 32 .. 768
+        // lat: 35.8 .. 42.2 -> y: 304 .. 24
+        const lonMin = 25.8, lonMax = 44.8;
+        const latMin = 35.8, latMax = 42.2;
+        const wBox = 34, hBox = 24;
+
+        let html = '<rect x="8" y="8" width="784" height="314" rx="8" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1"/>';
+
+        for (let i = 0; i < TR_CITIES_LAYOUT.length; i++) {
+          const item = TR_CITIES_LAYOUT[i];
+          const cityKey = normalizeCityKey(item[0]);
+          const lon = item[1];
+          const lat = item[2];
+
+          const cx = 32 + ((lon - lonMin) / (lonMax - lonMin)) * (768 - 32);
+          const cy = 24 + ((latMax - lat) / (latMax - latMin)) * (304 - 24);
+          const x = cx - wBox / 2;
+          const y = cy - hBox / 2;
+
+          const winner = ilMapWinners[cityKey];
+          const fill = winner ? getColorForLabel(winner) : PARTY_COLORS["DİĞER"];
+          const labelText = toTitleCaseTr(cityKey);
+
+          html +=
+            '<g class="map-city-group" data-city="' + cityKey + '">' +
+              '<rect class="map-province-rect" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + wBox + '" height="' + hBox + '" rx="3.5" fill="' + fill + '" />' +
+              '<text class="map-province-label" x="' + cx.toFixed(1) + '" y="' + cy.toFixed(1) + '">' + labelText + '</text>' +
+            '</g>';
         }
-      }
 
-      function styleFeature(feature) {
-        const rawCity = (feature.properties && (feature.properties.name || feature.properties.NAME || feature.properties.il)) || "";
-        const cityKey = normalizeCityKey(rawCity);
-        const winner = ilMapWinners[cityKey];
-        const fillColor = winner ? getColorForLabel(winner) : PARTY_COLORS["DİĞER"];
+        svg.innerHTML = html;
 
-        return {
-          fillColor: fillColor,
-          weight: 1.5,
-          opacity: 1,
-          color: "#ffffff",
-          fillOpacity: 0.94
-        };
-      }
+        svg.querySelectorAll(".map-city-group").forEach(function (grp) {
+          const cityKey = grp.getAttribute("data-city");
+          const displayCity = toTitleCaseTr(cityKey);
+          const winner = ilMapWinners[cityKey] || "DİĞER";
+          const votes = ilMapVotes[cityKey] || 0;
 
-      function redrawGeoLayer() {
-        if (!map || !geoData || typeof L === "undefined") return;
-        if (geoLayer) map.removeLayer(geoLayer);
-        if (labelsLayer) labelsLayer.clearLayers();
+          grp.addEventListener("mousemove", function (ev) {
+            tooltipEl.style.display = "block";
+            tooltipEl.style.left = (ev.clientX + 12) + "px";
+            tooltipEl.style.top = (ev.clientY + 12) + "px";
+            tooltipEl.innerHTML =
+              "<strong>" + displayCity + "</strong><br/>Önde: " + winner + "<br/>Geçerli Oy: " + fmtInt(votes);
+          });
 
-        geoLayer = L.geoJSON(geoData, {
-          style: styleFeature,
-          onEachFeature: function (feature, layer) {
-            const rawCity = (feature.properties && (feature.properties.name || feature.properties.NAME || feature.properties.il)) || "";
-            const cityKey = normalizeCityKey(rawCity);
-            const displayCity = toTitleCaseTr(rawCity || cityKey);
-            const winner = ilMapWinners[cityKey] || "DİĞER";
-            const votes = ilMapVotes[cityKey] || 0;
+          grp.addEventListener("mouseleave", function () {
+            tooltipEl.style.display = "none";
+          });
 
-            layer.bindTooltip(
-              "<strong>" + displayCity + "</strong><br/>Önde: " + winner + "<br/>Geçerli Oy: " + fmtInt(votes),
-              { sticky: true }
-            );
-
-            layer.on("mouseover", function () {
-              layer.setStyle({ weight: 2.4, color: "#0f172a" });
-            });
-            layer.on("mouseout", function () {
-              geoLayer.resetStyle(layer);
-            });
-            layer.on("click", function () {
-              const ilSelect = document.getElementById("ilSelect");
-              for (let i = 0; i < ilSelect.options.length; i++) {
-                if (normalizeCityKey(ilSelect.options[i].value) === cityKey) {
-                  ilSelect.value = ilSelect.options[i].value;
-                  updateIlceSelect();
-                  render();
-                  break;
-                }
+          grp.addEventListener("click", function () {
+            tooltipEl.style.display = "none";
+            const ilSelect = document.getElementById("ilSelect");
+            for (let i = 0; i < ilSelect.options.length; i++) {
+              if (normalizeCityKey(ilSelect.options[i].value) === cityKey) {
+                ilSelect.value = ilSelect.options[i].value;
+                updateIlceSelect();
+                render();
+                break;
               }
-            });
-
-            try {
-              const center = layer.getBounds().getCenter();
-              if (center && isFinite(center.lat) && isFinite(center.lng)) {
-                L.marker(center, {
-                  icon: L.divIcon({
-                    className: "city-label",
-                    html: displayCity,
-                    iconSize: [90, 16],
-                    iconAnchor: [45, 8]
-                  }),
-                  interactive: false
-                }).addTo(labelsLayer);
-              }
-            } catch (_) {}
-          }
-        }).addTo(map);
-      }
-
-      async function loadGeoJson() {
-        try {
-          const res = await fetch(GEOJSON_URL);
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          geoData = await res.json();
-          redrawGeoLayer();
-          document.getElementById("mapInfo").textContent = "81 il · İle tıklayarak filtreleyin";
-        } catch (err) {
-          document.getElementById("mapInfo").textContent = "İl sınırları yüklenemedi (" + err.message + ")";
-        }
+            }
+          });
+        });
       }
 
       function findPartyStartIdx(headers) {
@@ -919,8 +931,8 @@
         const seenProv = {};
 
         if (ilF === "ALL") {
-          mTitle.textContent = "Tüm Şehirlerin Seçim Sonuçları (%)";
-          mSub.textContent = "Şehir satırına tıklayarak o ilin ilçe sonuçlarını görün";
+          mTitle.textContent = "Şehir Bazlı Seçim Sonuçları (%)";
+          mSub.textContent = "İl satırına tıklayarak o ilin ilçelerini görün";
 
           for (let i = 0; i < allRecords.length; i++) {
             const r = allRecords[i];
@@ -945,7 +957,7 @@
           matrixRows.sort((a, b) => a.label.localeCompare(b.label, "tr"));
         } else if (ilceF === "ALL") {
           mTitle.textContent = ilF + " — İlçe Bazlı Seçim Sonuçları (%)";
-          mSub.textContent = "İlçe satırına tıklayarak o ilçenin detayını inceleyin";
+          mSub.textContent = "İlçe satırına tıklayarak o ilçeyi seçin";
 
           for (let i = 0; i < allRecords.length; i++) {
             const r = allRecords[i];
@@ -965,8 +977,8 @@
           }
           matrixRows.sort((a, b) => a.label.localeCompare(b.label, "tr"));
         } else {
-          mTitle.textContent = ilF + " / " + ilceF + " — Mahalle / Köy / Birim Sonuçları (%)";
-          mSub.textContent = "Satıra tıklayarak o birimin satır sonuçlarını sağ panelde görün";
+          mTitle.textContent = ilF + " / " + ilceF + " — Mahalle / Köy / Birim (%)";
+          mSub.textContent = "Birim satırına tıklayarak sağ panelde görün";
 
           for (let i = 0; i < allRecords.length; i++) {
             const r = allRecords[i];
@@ -976,7 +988,7 @@
             if (q && trUpper(r.birim + " " + r.statu).indexOf(q) === -1) continue;
 
             matrixRows.push({
-              label: r.birim + (r.statu ? " (" + r.statu + ")" : ""),
+              label: r.birim,
               il: r.il,
               ilce: r.ilce,
               birim: r.birim,
@@ -989,12 +1001,12 @@
         const firstColLabel = ilF === "ALL" ? "ŞEHİR" : (ilceF === "ALL" ? "İLÇE" : "BİRİM");
         thead.innerHTML =
           "<tr>" +
-            '<th class="sticky-col">' + firstColLabel + "</th>" +
+            '<th class="col-name">' + firstColLabel + "</th>" +
             cols.map(p => "<th>" + p + "</th>").join("") +
           "</tr>";
 
         if (!matrixRows.length) {
-          tbody.innerHTML = '<tr><td colspan="' + (cols.length + 1) + '">Bu filtre için tablo satırı bulunamadı.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="' + (cols.length + 1) + '">Kayıt bulunamadı.</td></tr>';
           return;
         }
 
@@ -1016,20 +1028,20 @@
             if (bestVal > 0 && pName === bestParty) {
               const bg = getColorForLabel(pName);
               const fg = isLightBg(bg) ? "#0f172a" : "#ffffff";
-              return '<td class="winner-cell" style="background:' + bg + ";color:" + fg + ';">' + pctStr + "</td>";
+              return '<td class="win-cell" style="background:' + bg + ";color:" + fg + ';">' + pctStr + "</td>";
             }
             return "<td>" + pctStr + "</td>";
           }).join("");
 
           return (
-            '<tr class="clickable-row" data-m-idx="' + idx + '">' +
-              '<td class="sticky-col">' + row.label + "</td>" +
+            '<tr class="row-click" data-m-idx="' + idx + '">' +
+              '<td class="col-name">' + row.label + "</td>" +
               cells +
             "</tr>"
           );
         }).join("");
 
-        tbody.querySelectorAll("tr.clickable-row").forEach(function (tr) {
+        tbody.querySelectorAll("tr.row-click").forEach(function (tr) {
           tr.addEventListener("click", function () {
             const mRow = matrixRows[Number(tr.getAttribute("data-m-idx"))];
             if (!mRow) return;
@@ -1144,48 +1156,33 @@
           const barW = Math.max(2, (pVal / topPartyVal) * 100);
           const color = getColorForLabel(pName);
           return (
-            '<div class="item-row">' +
-              '<div class="item-top">' +
-                '<span class="item-name">' + pName + '</span>' +
-                '<div class="item-right">' +
-                  '<div class="item-pct">%' + pct + '</div>' +
-                  '<div class="item-num">' + fmtVote(pVal) + '</div>' +
+            '<div class="party-item">' +
+              '<div class="party-top">' +
+                '<span class="party-label">' + pName + '</span>' +
+                '<div class="party-stats">' +
+                  '<div class="party-pct">%' + pct + '</div>' +
+                  '<div class="party-votes">' + fmtVote(pVal) + '</div>' +
                 '</div>' +
               '</div>' +
-              '<div class="bar-bg"><div class="bar-fill" style="width:' + barW + '%;background:' + color + '"></div></div>' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + barW + '%;background:' + color + '"></div></div>' +
             '</div>'
           );
-        }).join("") || '<div class="note">Seçili satırda oy verisi bulunamadı.</div>';
+        }).join("") || '<div class="muted-note">Seçili satırda oy verisi bulunamadı.</div>';
 
-        redrawGeoLayer();
-        if (map && ilF !== "ALL") {
-          const cKey = normalizeCityKey(ilF);
-          if (geoLayer) {
-            geoLayer.eachLayer(function (lyr) {
-              const fName = (lyr.feature && lyr.feature.properties && (lyr.feature.properties.name || lyr.feature.properties.NAME)) || "";
-              if (normalizeCityKey(fName) === cKey && lyr.getBounds) {
-                try { map.fitBounds(lyr.getBounds(), { padding: [20, 20], maxZoom: 9 }); } catch (_) {}
-              }
-            });
-          }
-        } else if (map) {
-          map.setView([39.05, 35.2], 5.65);
-        }
-
+        renderTrSvgMap();
         renderMatrixTable(ds, ilF, ilceF, statuF, q);
       }
 
-      document.querySelectorAll(".legend-chip").forEach(function (chip) {
-        chip.addEventListener("click", function () {
-          const pName = chip.getAttribute("data-party") || "";
+      document.querySelectorAll(".legend-item").forEach(function (item) {
+        item.addEventListener("click", function () {
+          const pName = item.getAttribute("data-party") || "";
           const searchInput = document.getElementById("searchInput");
           searchInput.value = (searchInput.value === pName) ? "" : pName;
           render();
         });
       });
 
-      initMap();
-      loadGeoJson();
+      renderTrSvgMap();
 
       Promise.all([
         loadCsvFile(FILES.dosya1, "dosya1"),
