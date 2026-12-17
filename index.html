@@ -185,7 +185,7 @@
     }
     .region-poly {
       stroke: #ffffff;
-      stroke-width: 1.3;
+      stroke-width: 1.35;
       stroke-linejoin: round;
       cursor: pointer;
       transition: filter 0.14s ease, stroke-width 0.14s ease;
@@ -195,6 +195,13 @@
       filter: brightness(0.92);
       stroke: #0f172a;
       stroke-width: 2;
+    }
+    .prov-outline-border {
+      fill: none;
+      stroke: #0f172a;
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+      pointer-events: none;
     }
     .region-code {
       font-size: 6.4px;
@@ -209,14 +216,14 @@
       letter-spacing: 0.2px;
     }
     .district-label {
-      font-size: 5.4px;
+      font-size: 5.2px;
       font-weight: 700;
       fill: #ffffff;
       pointer-events: none;
       dominant-baseline: central;
       text-anchor: middle;
       paint-order: stroke;
-      stroke: rgba(15, 23, 42, 0.55);
+      stroke: rgba(15, 23, 42, 0.6);
       stroke-width: 1.5px;
     }
 
@@ -575,7 +582,7 @@
       const EXTRA_COLORS = ["#0d9488", "#ea580c", "#4f46e5", "#db2777", "#65a30d", "#0284c7"];
       const dynamicPartyColors = {};
 
-      // 81 il sınır poligonları (viewBox 800x340) ve referans görseldeki gibi 3 harfli kısaltmalar
+      // 81 il sınır poligonları (viewBox 800x340) ve 3 harfli il kodları
       const TR_PROVINCE_POLYS = [
         ["EDİRNE", "EDI", "M 68.0,69.7 L 64.6,75.3 L 35.8,41.5 L 65.9,36.8 Z", 53.4, 47.0],
         ["KIRKLARELİ", "KIR", "M 65.9,36.8 L 94.5,32.3 L 118.8,46.6 L 118.7,46.8 L 68.0,69.7 Z", 84.5, 43.8],
@@ -800,7 +807,6 @@
         return winText || utfText || "";
       }
 
-      // GeoJSON koordinat dizisini verilen bounding box içine SVG path'e çevirir
       function collectLonLatPoints(geom, outPts) {
         if (!geom) return;
         const t = geom.type;
@@ -910,13 +916,124 @@
         return false;
       }
 
-      // GeoJSON yoksa seçilen ilin CSV'deki ilçelerine göre il sınırları içinde temiz ilçe hücreleri üretir
-      function buildFallbackDistrictPolysForCity(cityKey) {
-        const provEntry = TR_PROVINCE_POLYS.find(function (p) {
-          return normalizeCityKey(p[0]) === cityKey;
+      // SVG "M x,y L x,y ... Z" yolundan sayısal (x, y) köşe noktalarını çıkarır
+      function parseSvgPathPoints(dStr) {
+        const pts = [];
+        const tokens = String(dStr || "").match(/[MLZ]|-?\d+(?:\.\d+)?/g) || [];
+        let i = 0;
+        while (i < tokens.length) {
+          const cmd = tokens[i];
+          if (cmd === "M" || cmd === "L") {
+            const x = parseFloat(tokens[i + 1]);
+            const y = parseFloat(tokens[i + 2]);
+            if (isFinite(x) && isFinite(y)) {
+              if (!pts.length || Math.hypot(pts[pts.length - 1][0] - x, pts[pts.length - 1][1] - y) > 0.5) {
+                pts.push([x, y]);
+              }
+            }
+            i += 3;
+          } else {
+            i += 1;
+          }
+        }
+        return pts;
+      }
+
+      // Sutherland-Hodgman dışbükey poligon kırpma: her ilçeyi seçilen ilin doğal sınır poligonu içinde keser
+      function clipPolygonWithHalfPlane(poly, ax, ay, bx, by) {
+        if (!poly.length) return [];
+        const out = [];
+        const cross = function (px, py) { return (bx - ax) * (py - ay) - (by - ay) * (px - ax); };
+        const intersect = function (p1, p2) {
+          const c1 = cross(p1[0], p1[1]);
+          const c2 = cross(p2[0], p2[1]);
+          const denom = c1 - c2;
+          if (Math.abs(denom) < 1e-7) return [p1[0], p1[1]];
+          const t = c1 / denom;
+          return [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])];
+        };
+
+        for (let i = 0; i < poly.length; i++) {
+          const curr = poly[i];
+          const prev = poly[(i + poly.length - 1) % poly.length];
+          const currIn = cross(curr[0], curr[1]) >= -1e-7;
+          const prevIn = cross(prev[0], prev[1]) >= -1e-7;
+
+          if (currIn) {
+            if (!prevIn) out.push(intersect(prev, curr));
+            out.push([curr[0], curr[1]]);
+          } else if (prevIn) {
+            out.push(intersect(prev, curr));
+          }
+        }
+        return out;
+      }
+
+      function clipConvexPolygon(poly, clipPoly) {
+        let res = poly.slice();
+        for (let i = 0; i < clipPoly.length; i++) {
+          const a = clipPoly[i];
+          const b = clipPoly[(i + 1) % clipPoly.length];
+          res = clipPolygonWithHalfPlane(res, a[0], a[1], b[0], b[1]);
+          if (!res.length) break;
+        }
+        return res;
+      }
+
+      // Seçilen ilin sınırları içinde ilçeleri doğal çokgenlere (Voronoi) böler
+      function buildNaturalDistrictPolysInProvince(cityKey, provPathD) {
+        const rawProvPts = parseSvgPathPoints(provPathD);
+        if (rawProvPts.length < 3) return [];
+
+        let pMinX = Infinity, pMaxX = -Infinity, pMinY = Infinity, pMaxY = -Infinity;
+        let pcx = 0, pcy = 0;
+        for (let i = 0; i < rawProvPts.length; i++) {
+          const x = rawProvPts[i][0];
+          const y = rawProvPts[i][1];
+          if (x < pMinX) pMinX = x;
+          if (x > pMaxX) pMaxX = x;
+          if (y < pMinY) pMinY = y;
+          if (y > pMaxY) pMaxY = y;
+          pcx += x;
+          pcy += y;
+        }
+        pcx /= rawProvPts.length;
+        pcy /= rawProvPts.length;
+
+        // Poligonun saat yönünü (pozitif alan) normalize et
+        let signedArea = 0;
+        for (let i = 0; i < rawProvPts.length; i++) {
+          const a = rawProvPts[i];
+          const b = rawProvPts[(i + 1) % rawProvPts.length];
+          signedArea += a[0] * b[1] - b[0] * a[1];
+        }
+        const provPoly = signedArea < 0 ? rawProvPts.slice().reverse() : rawProvPts.slice();
+
+        // Harita alanı içinde (800x340) seçilen ili merkeze yakın ölçekle
+        const boxW = Math.max(40, pMaxX - pMinX);
+        const boxH = Math.max(30, pMaxY - pMinY);
+        const targetW = 460;
+        const targetH = 250;
+        const scale = Math.min(targetW / boxW, targetH / boxH);
+        const viewCx = 400;
+        const viewCy = 170;
+
+        const mappedProvPoly = provPoly.map(function (pt) {
+          return [
+            viewCx + (pt[0] - pcx) * scale,
+            viewCy + (pt[1] - pcy) * scale
+          ];
         });
-        const cx = provEntry ? provEntry[3] : 400;
-        const cy = provEntry ? provEntry[4] : 170;
+
+        let mMinX = Infinity, mMaxX = -Infinity, mMinY = Infinity, mMaxY = -Infinity;
+        for (let i = 0; i < mappedProvPoly.length; i++) {
+          const x = mappedProvPoly[i][0];
+          const y = mappedProvPoly[i][1];
+          if (x < mMinX) mMinX = x;
+          if (x > mMaxX) mMaxX = x;
+          if (y < mMinY) mMinY = y;
+          if (y > mMaxY) mMaxY = y;
+        }
 
         const distSet = {};
         for (let i = 0; i < allRecords.length; i++) {
@@ -930,51 +1047,102 @@
           return [{
             districtKey: cityKey,
             displayName: toTitleCaseTr(cityKey),
-            path: "M 180,45 L 620,45 L 620,295 L 180,295 Z",
-            cx: 400,
-            cy: 170
+            path: mappedProvPoly.map(function (p, idx) { return (idx === 0 ? "M " : "L ") + p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + " Z",
+            cx: viewCx,
+            cy: viewCy
           }];
         }
 
+        // İlçelere dengeli ve organik dağılımlı tohum noktaları ver
         const n = districts.length;
-        const cols = Math.ceil(Math.sqrt(n * 1.4));
-        const rows = Math.ceil(n / cols);
-        const boxX = 150, boxY = 35, boxW = 500, boxH = 270;
-        const cellW = boxW / cols;
-        const cellH = boxH / rows;
+        const seeds = [];
+        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+        const rx = Math.max(18, (mMaxX - mMinX) * 0.36);
+        const ry = Math.max(14, (mMaxY - mMinY) * 0.36);
 
-        return districts.map(function (dKey, idx) {
-          const rIdx = Math.floor(idx / cols);
-          const cIdx = idx % cols;
-          const x0 = boxX + cIdx * cellW;
-          const y0 = boxY + rIdx * cellH;
-          const x1 = x0 + cellW;
-          const y1 = y0 + cellH;
-          const path = "M " + x0.toFixed(1) + "," + y0.toFixed(1) +
-            " L " + x1.toFixed(1) + "," + y0.toFixed(1) +
-            " L " + x1.toFixed(1) + "," + y1.toFixed(1) +
-            " L " + x0.toFixed(1) + "," + y1.toFixed(1) + " Z";
-          return {
-            districtKey: dKey,
-            displayName: toTitleCaseTr(dKey),
-            path: path,
-            cx: (x0 + x1) / 2,
-            cy: (y0 + y1) / 2
-          };
-        });
+        for (let k = 0; k < n; k++) {
+          const frac = n === 1 ? 0 : Math.sqrt((k + 0.5) / n);
+          const theta = k * goldenAngle;
+          const sx = viewCx + Math.cos(theta) * rx * frac;
+          const sy = viewCy + Math.sin(theta) * ry * frac;
+          seeds.push([sx, sy]);
+        }
+
+        const outCells = [];
+        const bigPad = 320;
+        const bounds = [
+          [mMinX - bigPad, mMinY - bigPad],
+          [mMaxX + bigPad, mMinY - bigPad],
+          [mMaxX + bigPad, mMaxY + bigPad],
+          [mMinX - bigPad, mMaxY + bigPad]
+        ];
+
+        for (let i = 0; i < n; i++) {
+          let cell = bounds.slice();
+          const si = seeds[i];
+
+          for (let j = 0; j < n; j++) {
+            if (i === j) continue;
+            const sj = seeds[j];
+            const mx = (si[0] + sj[0]) / 2;
+            const my = (si[1] + sj[1]) / 2;
+            const dx = sj[0] - si[0];
+            const dy = sj[1] - si[1];
+            // i'nin tarafında kalan yarı düzlem: (-dy, dx) yönünde pozitif
+            const ax = mx - dy;
+            const ay = my + dx;
+            const bx = mx + dy;
+            const by = my - dx;
+            cell = clipPolygonWithHalfPlane(cell, ax, ay, bx, by);
+            if (!cell.length) break;
+          }
+
+          cell = clipConvexPolygon(cell, mappedProvPoly);
+          if (cell.length < 3) continue;
+
+          let ccx = 0, ccy = 0;
+          for (let p = 0; p < cell.length; p++) {
+            ccx += cell[p][0];
+            ccy += cell[p][1];
+          }
+          ccx /= cell.length;
+          ccy /= cell.length;
+
+          const dPath = cell.map(function (pt, idx) {
+            return (idx === 0 ? "M " : "L ") + pt[0].toFixed(1) + "," + pt[1].toFixed(1);
+          }).join(" ") + " Z";
+
+          outCells.push({
+            districtKey: districts[i],
+            displayName: toTitleCaseTr(districts[i]),
+            path: dPath,
+            cx: ccx,
+            cy: ccy
+          });
+        }
+
+        return outCells;
       }
 
-      function getDistrictPolysForCity(cityKey) {
+      function getDistrictPolysForCity(cityKey, provPathD) {
         const list = externalDistrictPolys[cityKey];
         if (!list || !list.length) {
-          return buildFallbackDistrictPolysForCity(cityKey);
+          return {
+            polys: buildNaturalDistrictPolysInProvince(cityKey, provPathD),
+            outlinePath: ""
+          };
         }
 
         const allPts = [];
         for (let i = 0; i < list.length; i++) {
           collectLonLatPoints(list[i].geometry, allPts);
         }
-        if (!allPts.length) return buildFallbackDistrictPolysForCity(cityKey);
+        if (!allPts.length) {
+          return {
+            polys: buildNaturalDistrictPolysInProvince(cityKey, provPathD),
+            outlinePath: ""
+          };
+        }
 
         let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
         for (let i = 0; i < allPts.length; i++) {
@@ -998,12 +1166,13 @@
         const offY = padY + (drawH - usedH) / 2;
 
         function project(lon, lat) {
-          const x = offX + (lon - minLon) * scale;
-          const y = offY + (maxLat - lat) * scale;
-          return [x, y];
+          return [
+            offX + (lon - minLon) * scale,
+            offY + (maxLat - lat) * scale
+          ];
         }
 
-        return list.map(function (item) {
+        const polys = list.map(function (item) {
           const ctr = geometryCentroid(item.geometry, project);
           return {
             districtKey: item.districtKey,
@@ -1013,6 +1182,8 @@
             cy: ctr[1]
           };
         }).filter(function (d) { return Boolean(d.path); });
+
+        return { polys: polys, outlinePath: "" };
       }
 
       function buildPopupHtmlForCity(cityKey) {
@@ -1171,12 +1342,19 @@
           });
         } else {
           const activeCityKey = normalizeCityKey(ilF);
+          const provEntry = TR_PROVINCE_POLYS.find(function (p) {
+            return normalizeCityKey(p[0]) === activeCityKey;
+          });
+          const provPathD = provEntry ? provEntry[2] : "";
+
           backBtn.style.display = "inline-block";
           mapTitleEl.textContent = toTitleCaseTr(activeCityKey) + " — İlçe Sınırları";
           mapInfoEl.textContent = "İlçenin üzerine gelin veya tıklayarak seçin";
 
-          const distPolys = getDistrictPolysForCity(activeCityKey);
+          const distResult = getDistrictPolysForCity(activeCityKey, provPathD);
+          const distPolys = distResult.polys || [];
           let html = "";
+
           for (let i = 0; i < distPolys.length; i++) {
             const dp = distPolys[i];
             const comboKey = activeCityKey + "|" + dp.districtKey;
@@ -1753,7 +1931,7 @@
         statusEl.textContent =
           "Yüklenen dosya: 2023 Milletvekili Bölge Bazlı Seçim Sonuçları.csv (" +
           res.rows.length.toLocaleString("tr-TR") + " satır) · " +
-          (geoOk ? "Gerçek ilçe sınırları aktif" : "Yerel ilçe görünümü aktif");
+          (geoOk ? "Gerçek ilçe sınırları aktif" : "Çokgen ilçe sınırları aktif");
 
         const h = res.headers;
         if (h && h.length) {
